@@ -229,7 +229,7 @@ textarea.grow{min-height:44px;resize:none;overflow:hidden;overflow-wrap:anywhere
 .login{max-width:380px;margin:6vh auto 0;text-align:center}.login h1{font-size:44px;margin:8px 0 4px}
 .lg-logo{width:76px;height:76px;color:var(--ink);--cut:var(--bg)}
 .authf{display:grid;gap:12px;text-align:left;margin-top:14px}.authf button{min-height:48px}
-.authmsg{min-height:1.4em;margin:0;font-size:14px;color:var(--mute)}
+.lg-inst{margin-top:10px}.lg-inst .lg-opt{width:100%;box-sizing:border-box}.lg-inst .note{margin:8px 0 0;font-size:14px}.authmsg{min-height:1.4em;margin:0;font-size:14px;color:var(--mute)}
 .authalt{display:grid;gap:4px;margin-top:10px}
 .lg-kind{display:inline-block;margin:2px 0 0;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--tape);color:var(--tapeInk);padding:4px 10px;border-radius:20px}
 .lg-new{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px;text-align:left}
@@ -1256,6 +1256,7 @@ const roleName=r=>(ROLES.find(x=>x[0]===r)||[])[1]||r;
 const profName=p=>(PROFILES.find(x=>x[0]===p)||[])[1]||p;
 const appUrl=()=>location.origin+location.pathname;
 let authMode='in';
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function vLogin(){
   setCtx(null);
   const M=authMode,up=M==='up',ag=M==='agency',rec=M==='recover',np=M==='newpass';
@@ -1273,7 +1274,8 @@ function vLogin(){
   ${np?'':M==='in'?`<div class="authalt"><button type="button" class="linkish" data-auth="recover">Esqueci-me da password</button></div>
     <div class="lg-new"><p>Ainda não tens conta?</p>
       <button type="button" class="lg-opt" data-auth="agency"><b>Criar conta de agência</b><span>Para agências e produtoras que gerem bandas e tours</span></button>
-      <button type="button" class="lg-opt" data-auth="up"><b>Fui convidado</b><span>Para músicos e técnicos convidados por uma agência</span></button></div>`
+      <button type="button" class="lg-opt" data-auth="up"><b>Fui convidado</b><span>Para músicos e técnicos convidados por uma agência</span></button></div>
+    ${isStandalone()?'':`<div class="lg-inst"><button type="button" class="lg-opt" id="lgInst"><b>Instalar a app</b><span>Abre como uma app, direto do ecrã principal</span></button><p class="note" id="lgInstHelp" hidden></p></div>`}`
    :`<div class="authalt"><button type="button" class="linkish" data-auth="in">‹ Voltar a entrar</button></div>`}</div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-auth]');if(!b)return;authMode=b.dataset.auth;route()});
@@ -1512,6 +1514,15 @@ let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(canWrite&&!/Mobi/i.test(navigator.userAgent))$('#inst').hidden=false});
 async function doInstall(){if(!installEvt){toast('Usa o menu do browser: "Instalar Roadcase"');return}installEvt.prompt();const r=await installEvt.userChoice.catch(()=>null);if(r&&r.outcome==='accepted'){$('#inst').hidden=true;installEvt=null}}
 $('#inst').addEventListener('click',doInstall);
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('#lgInst'))return;
+  const h=$('#lgInstHelp');
+  if(installEvt){await doInstall();return}
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  h.hidden=false;
+  h.innerHTML=ios?'No iPhone/iPad: abre esta página no <b>Safari</b>, toca em <b>Partilhar</b> (o quadrado com a seta) e depois em <b>Adicionar ao ecrã principal</b>.'
+    :/Android/i.test(ua)?'No Android: toca no menu <b>⋮</b> do Chrome e depois em <b>Instalar app</b> (ou <b>Adicionar ao ecrã principal</b>).'
+    :'No computador: no Chrome ou Edge, clica no ícone de instalar na barra de endereço, ou no menu <b>⋮</b> → <b>Instalar Roadcase</b>.'});
 $('#acct').addEventListener('click',acctMenu);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
