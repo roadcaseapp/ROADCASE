@@ -1301,7 +1301,7 @@ function vNoAgency(){
   <div class="acts" style="justify-content:center"><button class="sm pri" data-x="reload">Atualizar</button>${canCreateAg()?'<button class="sm" data-x="newag">Sou uma agência — criar agência</button>':''}</div></div>`;
 }
 async function loadAgencies(){
-  await sb.rpc('claim_invites').catch(()=>{});
+  try{await sb.rpc('claim_invites')}catch(_){}
   const [ags,mems]=await Promise.all([q(sb.from('agencies').select('*').order('name')),q(sb.from('members').select('*').eq('user_id',S.me.id))]);
   S.agencies=ags.map(a=>({...a,_mem:mems.find(m=>m.agency_id===a.id)}));
   let f=null,c=null;try{f=localStorage.getItem('rc-filter');c=localStorage.getItem('rc-agency')}catch(e){}
