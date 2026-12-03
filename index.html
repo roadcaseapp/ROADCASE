@@ -88,6 +88,8 @@ main{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .it.newrow{grid-template-columns:1fr;border-style:dashed;text-align:center;font-weight:700;color:var(--mute)}
 .pill{font-size:13px;font-weight:700;padding:4px 8px;border-radius:4px;background:var(--bg);white-space:nowrap}
 .pill.hot{background:var(--red);color:#fff}
+.mxk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.mxk div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.mxk b{display:block;font-size:22px;line-height:1.2}.mxk span{font-size:13px;color:var(--mute)}
+.pill.low{background:var(--red);color:#fff}.pill.warn{background:#f6e7c1;color:#6b4b00}.mxq{width:86px;text-align:right}.mxh{margin:14px 0 4px;font-size:15px;color:var(--mute);font-weight:700}
 .pill.ok{background:#e3f3ec;color:#0f7a5a}
 .pk{display:grid;gap:2px;margin-bottom:6px}
 .ckrow{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px dotted var(--line);min-height:44px}
@@ -466,7 +468,7 @@ function vBand(bid){
   const years=[...new Set(tours.map(t=>t.year||'Sem ano'))];
   return crumbs([['Início',''],[b.name,'']])+
   `<div class="bandHead" style="--c:${col(b.color)}"><h1>${esc(b.name)}</h1>${b.kind==='show'&&b.lineup?`<p>${esc(b.lineup)}</p>`:(S.bandX===bid&&S.xOk&&S.forms.length?`<p>${esc(S.forms.map(f=>f.name).join(' · '))}</p>`:'')}
-   ${canWrite?`<div class="acts"><button class="sm" data-a="editBand">Editar ${K('one')} e equipa</button></div>`:''}</div>
+   ${canWrite?`<div class="acts"><button class="sm" data-a="editBand">Editar ${K('one')} e equipa</button>${canEditAg(b.agency_id)?`<button class="sm" data-go="m-${esc(bid)}">Merch</button>`:''}</div>`:''}</div>
   <section class="box"><h2>Equipa base</h2><p class="note" style="margin-top:0">Entra automaticamente em cada nova data desta banda.</p>
    ${tabs('base',[['tec','Técnicos',rowsHtml(b.crew,personRow),(b.crew||[]).length],['mus',K('mus'),rowsHtml(b.musicians,personRow),(b.musicians||[]).length]])}</section>
   <section class="box" id="s-form"><h2>Formações</h2><p class="note" style="margin-top:0">Cada data tem uma formação. ${canWrite?'Só vê uma data quem está na formação dela (os gestores veem todas).':'Vês as datas das formações em que estás.'}</p>
@@ -551,6 +553,7 @@ function vShow(bid,tid,sid){
     <p class="sub">${K('ofWho')} · toda a ${K('tour').toLowerCase()}</p>${docBox('bandro',b.riders,bandSlots(),false)}</section>`:''}
   ${A('fat')?`<section class="box" id="s-fat"><h2>Faturação</h2>${(()=>{const bl=s.billing||{};const L=[['Empresa',bl.company],['Morada',bl.address],['Email',bl.email],['NIF',bl.nif],['Código',bl.code]].filter(x=>x[1]);return rowsHtml(L,x=>`<li><div><span class="k">${x[0]}</span><span class="v">${esc(x[1])}</span></div><div class="r"><button class="sm" data-copy="${esc(x[1])}">Copiar</button></div></li>`)})()}</section>`:''}
   ${s.notes&&A('not')?`<section class="box" id="s-not"><h2>Notas</h2><p style="white-space:pre-wrap">${esc(s.notes)}</p></section>`:''}
+  ${canWrite&&canEditAg(b.agency_id)?mxShowBox(bid,s):''}
   <section class="box" id="s-chk"><h2>CheckList</h2><p class="note" style="margin-top:0">A tua lista para esta data. Só tu a vês.</p><div id="ckBody">${ckBody(s._id)}</div></section>`;
 }
 function summary(s){const A=k=>can(bandOf(path.b),k,s);
@@ -574,6 +577,7 @@ function parse(){
   if(h.startsWith('b-'))return{v:'band',b:h.slice(2)};
   if(h.startsWith('t-')){const[b,t]=h.slice(2).split('--');return{v:'tour',b,t}}
   if(h.startsWith('s-')){const[b,t,s]=h.slice(2).split('--');return{v:'show',b,t,s}}
+  if(h.startsWith('m-'))return{v:'merch',b:h.slice(2)};
   if(h==='equipa')return{v:'team'};
   return{v:'bands'};
 }
@@ -583,7 +587,7 @@ function route(){
   if(!S.ag){setCtx(null);app.innerHTML=vNoAgency();return}
   if(path.b){const bb=bandOf(path.b);if(bb&&bb.agency_id!==S.ag)applyCtx(bb.agency_id)}
   curKind=(path.b&&bandOf(path.b)||{}).kind||'band';updBadge();
-  app.innerHTML=path.v==='team'?vTeam():path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands();
+  app.innerHTML=path.v==='team'?vTeam():path.v==='merch'?vMerch(path.b):path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands();
 }
 
 /* ---------- Editores ---------- */
@@ -1173,11 +1177,11 @@ async function runImport(files){
 }
 
 /* ---------- Guardar ficheiro gerado ---------- */
-async function saveBlob(blob,fname){
+async function saveBlob(blob,fname,msg){
   const file=new File([blob],fname,{type:blob.type});
   const mobile=/iPhone|iPad|Android/i.test(navigator.userAgent);
   if(mobile&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fname});return}catch(e){if(e&&e.name==='AbortError')return}}
-  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('PDF guardado');
+  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast(msg||'PDF guardado');
 }
 /* ---------- Exportar PDF ---------- */
 async function exportPdf(s){
@@ -1528,6 +1532,153 @@ async function importBackup(file){
     catch(e){pr.textContent='Erro: '+(e.message||'');btn.disabled=false}});
   $('#ed button[type=submit]').textContent='Importar';
 }
+
+/* ---------- Merch (só admins e gestores) ---------- */
+const EUR=new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR'});
+const eur=n=>EUR.format(Number(n)||0);
+const mxNum=v=>{const n=parseFloat(String(v||'').replace(',','.'));return isFinite(n)&&n>=0?Math.round(n*100)/100:0};
+const vLbl=v=>v||'único';
+function ensureMerch(b,force){
+  if(!force&&S.mx&&S.mx.b===b&&S.mx.p)return S.mx.p;
+  const mx=S.mx={b,ok:false,err:false,items:[],moves:[],sales:[],shows:[],tours:[]};
+  mx.p=(async()=>{
+    const [it,mv,sl,sh,tr]=await Promise.all([q(sb.from('merch_items').select('*').eq('band_id',b)),q(sb.from('merch_moves').select('*').eq('band_id',b)),q(sb.from('merch_sales').select('*').eq('band_id',b)),
+      q(sb.from('shows').select('id,tour_id,date,data').eq('band_id',b)),q(sb.from('tours').select('id,name,year').eq('band_id',b))]);
+    if(S.mx!==mx)return;
+    mx.items=it.sort((x,y)=>((x.sort||0)-(y.sort||0))||(x.name||'').localeCompare(y.name||'','pt'));mx.moves=mv;mx.sales=sl;mx.shows=sh;mx.tours=tr;mx.ok=true;
+  })();
+  return mx.p;
+}
+function subMerch(b){if(S.mx&&S.mx.b===b)return;ensureMerch(b).then(()=>{if(S.mx&&S.mx.b===b)refresh()}).catch(()=>{if(S.mx&&S.mx.b===b){S.mx.ok=true;S.mx.err=true;refresh()}})}
+function mxRows(mx){
+  const rows=[];
+  mx.items.forEach(it=>{
+    const mv=mx.moves.filter(m=>m.item_id===it.id),sl=mx.sales.filter(x=>x.item_id===it.id);
+    const base=(it.variants&&it.variants.length)?[...it.variants]:[''];
+    [...mv,...sl].forEach(x=>{const v=x.variant||'';if(!base.includes(v))base.push(v)});
+    base.forEach(v=>{const inn=mv.filter(m=>(m.variant||'')===v).reduce((a,m)=>a+m.qty,0),sold=sl.filter(x=>(x.variant||'')===v).reduce((a,x)=>a+x.qty,0);
+      rows.push({it,v,inn,sold,stock:inn-sold})})});
+  return rows;
+}
+const mxSum=list=>({u:list.reduce((a,x)=>a+x.qty,0),rev:list.reduce((a,x)=>a+x.qty*Number(x.unit_price||0),0),cost:list.reduce((a,x)=>a+x.qty*Number(x.unit_cost||0),0)});
+const mxShowName=sh=>{const d=sh.data||{};const dd=day(sh.date);return `${dd?dd.getDate()+' '+MESES[dd.getMonth()]:'Sem data'} · ${d.event||'Sem nome'}${d.city?' · '+d.city:''}`};
+function vMerch(bid){
+  const b=bandOf(bid);
+  if(!b)return S.bandsOk?'<p class="note">Artista não encontrado.</p>':loading('A carregar…');
+  const cr=crumbs([['Início',''],[b.name,'b-'+bid],['Merch','']]);
+  if(!canEditAg(b.agency_id)){setCtx(null);return cr+'<p class="note">Só admins e gestores têm acesso ao merch.</p>'}
+  setCtx('+ Artigo',()=>editMerchItem(bid,null));
+  subMerch(bid);
+  const mx=S.mx;
+  if(!mx||mx.b!==bid||!mx.ok)return cr+loading('A carregar merch…');
+  if(mx.err)return cr+'<p class="note">Não foi possível ler o merch. Confirma que correste a atualização do Supabase (merch.sql).</p><button class="pri" data-mx="retry">Tentar de novo</button>';
+  const rows=mxRows(mx),tot=mxSum(mx.sales),act=mx.items.filter(i=>i.active);
+  const kp=`<div class="mxk"><div><b>${tot.u}</b><span>unidades vendidas</span></div><div><b>${eur(tot.rev)}</b><span>receita</span></div><div><b>${eur(tot.cost)}</b><span>custo dos artigos vendidos</span></div><div><b>${eur(tot.rev-tot.cost)}</b><span>margem</span></div></div>`;
+  const byTour=[...mx.tours].sort((x,y)=>(y.year||0)-(x.year||0)).map(t=>{const ids=new Set(mx.shows.filter(sh=>sh.tour_id===t.id).map(sh=>sh.id));const a=mxSum(mx.sales.filter(x=>ids.has(x.show_id)));return{t,a}}).filter(x=>x.a.u);
+  const byItem=mx.items.map(it=>({it,a:mxSum(mx.sales.filter(x=>x.item_id===it.id))})).filter(x=>x.a.u).sort((x,y)=>y.a.u-x.a.u);
+  const resumo=kp+(byTour.length?`<p class="mxh">Por tour</p><ul class="rows">${byTour.map(({t,a})=>`<li><div><span class="v">${esc(t.name)}</span><span class="k">${esc(t.year||'')}</span></div><div class="r"><span>${a.u} un</span><b>${eur(a.rev)}</b></div></li>`).join('')}</ul>`:'')+
+    (byItem.length?`<p class="mxh">Por artigo</p><ul class="rows">${byItem.map(({it,a})=>`<li><div><span class="v">${esc(it.name)}</span></div><div class="r"><span>${a.u} un</span><b>${eur(a.rev)}</b></div></li>`).join('')}</ul>`:'<p class="note">Ainda não há vendas registadas.</p>')+
+    `<div class="acts"><button type="button" class="sm" data-mx="csv:sales">Exportar vendas (Excel/CSV)</button><button type="button" class="sm" data-mx="csv:stock">Exportar stock (Excel/CSV)</button></div>`;
+  const artigos=(mx.items.length?`<ul class="rows">${mx.items.map(it=>`<li><div><span class="v">${esc(it.name)}${it.active?'':' <span class="pill">Inativo</span>'}</span><span class="k">${eur(it.price)} · custo ${eur(it.cost)}${it.variants&&it.variants.length?' · '+esc(it.variants.join(', ')):''}</span></div><div class="r"><button type="button" class="sm" data-mx="item:${esc(it.id)}">Editar</button></div></li>`).join('')}</ul>`:'<p class="note">Ainda não há artigos. Começa por criar o primeiro.</p>')+`<div class="acts"><button type="button" class="sm pri" data-mx="item:new">+ Artigo</button></div>`;
+  const stockRows=rows.filter(r=>r.it.active||r.inn||r.sold);
+  const mv=[...mx.moves].sort((x,y)=>(y.day||'').localeCompare(x.day||'')||(y.created_at||'').localeCompare(x.created_at||'')).slice(0,15);
+  const stock=(stockRows.length?`<ul class="rows">${stockRows.map(r=>`<li><div><span class="v">${esc(r.it.name)}${r.v?' · '+esc(r.v):''}</span><span class="k">Entradas ${r.inn} · vendido ${r.sold}</span></div><div class="r"><span class="pill ${r.stock<=0?'low':r.stock<=5?'warn':'ok'}">${r.stock} em stock</span></div></li>`).join('')}</ul>`:'<p class="note">Sem artigos para mostrar.</p>')+
+    `<div class="acts"><button type="button" class="sm pri" data-mx="move"${act.length?'':' disabled'}>+ Entrada de stock</button></div>`+
+    (mv.length?`<p class="mxh">Últimos movimentos</p><ul class="rows">${mv.map(m=>{const it=mx.items.find(i=>i.id===m.item_id);return `<li><div><span class="v">${m.qty>0?'+':''}${m.qty} · ${esc(it?it.name:'?')}${m.variant?' · '+esc(m.variant):''}</span><span class="k">${esc(m.day||'')}${m.note?' · '+esc(m.note):''}</span></div><div class="r"><button type="button" class="sm" data-mx="mvdel:${esc(m.id)}">Apagar</button></div></li>`}).join('')}</ul>`:'');
+  const vendas=(()=>{const tl=[...mx.tours].sort((x,y)=>(y.year||0)-(x.year||0));const parts=tl.map(t=>{const shs=mx.shows.filter(sh=>sh.tour_id===t.id).sort((x,y)=>(y.date||'').localeCompare(x.date||''));if(!shs.length)return'';
+    return `<p class="mxh">${esc(t.name)}${t.year?' · '+esc(t.year):''}</p><ul class="rows">${shs.map(sh=>{const a=mxSum(mx.sales.filter(x=>x.show_id===sh.id));return `<li><div><span class="v">${esc(mxShowName(sh))}</span><span class="k">${a.u?a.u+' un · '+eur(a.rev):'sem vendas registadas'}</span></div><div class="r"><button type="button" class="sm" data-mx="sales:${esc(sh.id)}"${act.length||a.u?'':' disabled'}>${a.u?'Editar':'Registar'}</button></div></li>`}).join('')}</ul>`}).join('');
+    return parts||'<p class="note">Ainda não há datas.</p>'})();
+  return cr+`<div class="head"><div><h1>Merch</h1><span class="note">${esc(b.name)} · só admins e gestores</span></div></div>
+  <section class="box">${tabs('mx',[['res','Resumo',resumo],['art','Artigos',artigos,mx.items.length],['stk','Stock',stock],['ven','Vendas',vendas]])}</section>`;
+}
+function mxShowBox(bid,s){
+  subMerch(bid);const mx=S.mx;
+  let body;
+  if(!mx||mx.b!==bid||!mx.ok)body=loading('A carregar…');
+  else if(mx.err)body='<p class="note">Não foi possível ler o merch.</p>';
+  else{const a=mxSum(mx.sales.filter(x=>x.show_id===s._id));const act=mx.items.filter(i=>i.active);
+    body=!mx.items.length?`<p class="note">Ainda não há artigos de merch deste artista.</p><button type="button" class="sm" data-go="m-${esc(bid)}">Criar artigos</button>`
+      :`<p class="note" style="margin-top:0">${a.u?`${a.u} un vendidas · ${eur(a.rev)}`:'Sem vendas registadas nesta data.'}</p><div class="acts"><button type="button" class="sm pri" data-mx="sales:${esc(s._id)}"${act.length||a.u?'':' disabled'}>${a.u?'Editar vendas':'Registar vendas'}</button><button type="button" class="sm" data-go="m-${esc(bid)}">Abrir merch</button></div>`}
+  return `<section class="box" id="s-mx"><h2>Merch</h2><p class="note" style="margin-top:0">Só admins e gestores veem isto.</p>${body}</section>`;
+}
+async function mxSave(bid,fn,msg){
+  try{const r=await fn();if(r&&r.error)throw r.error;await ensureMerch(bid,true);closeModal();toast(msg||'Guardado')}
+  catch(e){toast(e&&(e.code==='42501'||/row-level security/i.test(e.message||''))?'Não tens permissão para isto':e&&/does not exist|schema cache/i.test(e.message||'')?'Falta correr a atualização do Supabase (merch.sql)':'Erro ao guardar. Tenta de novo.')}
+}
+function editMerchItem(bid,it){
+  const b=bandOf(bid);if(!b)return;
+  modal(`<h2>${it?'Editar artigo':'Novo artigo'}</h2><div class="g">${inp('name','Nome (ex. T-shirt)',it&&it.name,'text',true)}${inp('price','Preço de venda (€)',it?String(it.price).replace('.',','):'','text')}${inp('cost','Custo por unidade (€)',it?String(it.cost).replace('.',','):'','text')}</div>
+  <label>Variantes / tamanhos (separados por vírgula)<input name="variants" value="${esc(it&&it.variants?it.variants.join(', '):'')}" placeholder="S, M, L, XL — deixa vazio se não tiver"></label>
+  <label class="chk"><input type="checkbox" name="active"${!it||it.active?' checked':''}> Ativo (aparece ao registar vendas e stock)</label>
+  ${it?'<p class="note">Se apagares o artigo, apagas também o stock e as vendas dele. Para o esconder sem perder histórico, desmarca "Ativo".</p>':''}`,
+  async f=>{const name=val(f,'name');if(!name){toast('Falta o nome');return}
+    const vs=[...new Set(val(f,'variants').split(',').map(x=>x.trim()).filter(Boolean))];
+    const row={name:name.slice(0,120),price:mxNum(val(f,'price')),cost:mxNum(val(f,'cost')),variants:vs,active:f.elements.active.checked};
+    await mxSave(bid,()=>it?sb.from('merch_items').update(row).eq('id',it.id):sb.from('merch_items').insert({...row,band_id:bid,sort:(S.mx?S.mx.items.length:0)}))},
+  it?async()=>{await mxSave(bid,()=>sb.from('merch_items').delete().eq('id',it.id),'Artigo apagado')}:null);
+}
+function editMerchMove(bid){
+  const mx=S.mx;const items=mx.items.filter(i=>i.active);if(!items.length){toast('Cria primeiro um artigo');return}
+  const vopts=it=>((it.variants&&it.variants.length)?it.variants:['']).map(v=>`<option value="${esc(v)}">${esc(vLbl(v))}</option>`).join('');
+  modal(`<h2>Movimento de stock</h2><div class="g"><label>Artigo<select name="art">${items.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select></label>
+  <label>Variante<select name="variant">${vopts(items[0])}</select></label>
+  <label>Tipo<select name="kind"><option value="in">Entrada (+)</option><option value="out">Perda ou ajuste (−)</option></select></label>
+  ${inp('qty','Quantidade','','number',true)}${inp('day','Data',new Date().toISOString().slice(0,10),'date')}</div>${inp('note','Nota (ex. produção, devolução)','')}`,
+  async f=>{const qty=Math.abs(parseInt(f.elements.qty.value,10)||0);if(!qty){toast('Indica a quantidade');return}
+    const row={item_id:f.elements.art.value,variant:f.elements.variant.value||'',qty:f.elements.kind.value==='out'?-qty:qty,note:val(f,'note')||null,day:f.elements.day.value||new Date().toISOString().slice(0,10)};
+    await mxSave(bid,()=>sb.from('merch_moves').insert(row))});
+  const f=$('#ed');f.elements.qty.min=1;
+  f.elements.art.addEventListener('change',()=>{const it=items.find(i=>i.id===f.elements.art.value);f.elements.variant.innerHTML=vopts(it)});
+}
+function editMerchSales(bid,showId){
+  const mx=S.mx;const sh=mx.shows.find(x=>x.id===showId);if(!sh)return;
+  const ex=mx.sales.filter(x=>x.show_id===showId);
+  const items=mx.items.filter(i=>i.active||ex.some(x=>x.item_id===i.id));
+  if(!items.length){toast('Cria primeiro um artigo');return}
+  const cells=[];
+  const html=items.map(it=>{const vs=[...((it.variants&&it.variants.length)?it.variants:[''])];ex.filter(x=>x.item_id===it.id).forEach(x=>{if(!vs.includes(x.variant||''))vs.push(x.variant||'')});
+    return `<fieldset><legend>${esc(it.name)} · ${eur(it.price)}</legend><div class="g">${vs.map(v=>{const i=cells.length;cells.push({it,v});const e=ex.find(x=>x.item_id===it.id&&(x.variant||'')===v);
+      return `<label>${esc(vLbl(v))}<input class="mxq" name="q${i}" type="number" min="0" step="1" inputmode="numeric" value="${e&&e.qty?e.qty:''}" placeholder="0"></label>`}).join('')}</div></fieldset>`}).join('');
+  modal(`<h2>Vendas</h2><p class="note" style="margin-top:0">${esc(mxShowName(sh))}</p>${html}<p class="note" id="mxTot"></p>`,
+  async f=>{const up=[],del=[];
+    cells.forEach((c,i)=>{const qty=Math.max(0,parseInt(f.elements['q'+i].value,10)||0);const e=ex.find(x=>x.item_id===c.it.id&&(x.variant||'')===c.v);
+      if(qty>0)up.push({show_id:showId,item_id:c.it.id,variant:c.v,qty,unit_price:e?e.unit_price:c.it.price,unit_cost:e?e.unit_cost:c.it.cost});
+      else if(e)del.push(e.id)});
+    await mxSave(bid,async()=>{if(del.length){const r=await sb.from('merch_sales').delete().in('id',del);if(r.error)return r}
+      if(up.length)return await sb.from('merch_sales').upsert(up,{onConflict:'show_id,item_id,variant'})},'Vendas guardadas')});
+  const f=$('#ed');
+  const upd=()=>{let u=0,r=0;cells.forEach((c,i)=>{const q=parseInt(f.elements['q'+i].value,10)||0;const e=ex.find(x=>x.item_id===c.it.id&&(x.variant||'')===c.v);u+=q;r+=q*Number(e?e.unit_price:c.it.price)});$('#mxTot').textContent=u?`${u} un · ${eur(r)}`:''};
+  f.addEventListener('input',upd);upd();
+}
+function csvCell(v){let t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t)&&isNaN(Number(t.replace(',','.'))))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'}
+const csvNum=n=>String(Math.round((Number(n)||0)*100)/100).replace('.',',');
+async function exportMerchCsv(bid,kind){
+  const mx=S.mx,b=bandOf(bid);if(!mx||!b)return;let L;
+  if(kind==='sales'){
+    L=[['Tour','Data','Evento','Cidade','Artigo','Variante','Quantidade','Preço unit.','Receita','Custo unit.','Custo','Margem']];
+    mx.sales.map(x=>({x,sh:mx.shows.find(h=>h.id===x.show_id),it:mx.items.find(i=>i.id===x.item_id)})).filter(r=>r.sh&&r.it).sort((a,c)=>(a.sh.date||'').localeCompare(c.sh.date||'')).forEach(({x,sh,it})=>{
+      const t=mx.tours.find(y=>y.id===sh.tour_id),d=sh.data||{};const rev=x.qty*x.unit_price,cost=x.qty*x.unit_cost;
+      L.push([t?t.name:'',sh.date||'',d.event||'',d.city||'',it.name,x.variant||'',x.qty,csvNum(x.unit_price),csvNum(rev),csvNum(x.unit_cost),csvNum(cost),csvNum(rev-cost)])});
+  }else{
+    L=[['Artigo','Variante','Entradas','Vendido','Stock','Preço','Custo']];
+    mxRows(mx).forEach(r=>L.push([r.it.name,r.v,r.inn,r.sold,r.stock,csvNum(r.it.price),csvNum(r.it.cost)]));
+  }
+  const txt='﻿'+L.map(r=>r.map(csvCell).join(';')).join('\r\n');
+  await saveBlob(new Blob([txt],{type:'text/csv;charset=utf-8'}),`Merch ${b.name.replace(/[\\/:*?"<>|]+/g,'-')} ${kind==='sales'?'vendas':'stock'} ${new Date().toISOString().slice(0,10)}.csv`,'Ficheiro guardado');
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-mx]');if(!el||el.disabled)return;
+  const bid=(path&&path.b)||(S.mx&&S.mx.b);const[k,id]=el.dataset.mx.split(':');
+  if(k==='retry'){S.mx=null;refresh();return}
+  if(!S.mx||S.mx.b!==bid||!S.mx.ok)return;
+  if(k==='item')editMerchItem(bid,id==='new'?null:S.mx.items.find(i=>i.id===id));
+  else if(k==='move')editMerchMove(bid);
+  else if(k==='sales')editMerchSales(bid,id);
+  else if(k==='csv')exportMerchCsv(bid,id);
+  else if(k==='mvdel'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Confirmar';setTimeout(()=>{if(el.isConnected){delete el.dataset.sure;el.textContent='Apagar'}},4000);return}
+    (async()=>{try{const r=await sb.from('merch_moves').delete().eq('id',id);if(r.error)throw r.error;await ensureMerch(bid,true);refresh();toast('Movimento apagado')}catch(_){toast('Erro ao apagar')}})()}
+});
+
 /* ---------- Instalar (PWA) ---------- */
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(canWrite&&!/Mobi/i.test(navigator.userAgent))$('#inst').hidden=false});
