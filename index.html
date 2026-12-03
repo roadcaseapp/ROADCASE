@@ -1380,7 +1380,7 @@ function vLogin(){
     ${np?'':`<label>Email<input name="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="off"></label>`}
     ${rec?'':`<label>Password<span class="pwrap"><input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required><button type="button" class="pwtog" data-pw aria-pressed="false" aria-label="Mostrar a password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
     <button class="pri" type="submit">${np?'Guardar password':rec?'Enviar link':ag?'Criar agência':up?'Criar conta':'Entrar'}</button>
-    <p class="authmsg" id="authMsg" role="status"></p>
+    <p class="authmsg" id="authMsg" role="status"></p><p class="authmsg" id="authRe" hidden><button type="button" class="linkish" data-resend>Reenviar email de confirmação</button></p>
   </form>
   ${np?'':M==='in'?`<div class="authalt"><button type="button" class="linkish" data-auth="recover">Esqueci-me da password</button></div>
     <div class="lg-new"><p>Ainda não tens conta?</p>
@@ -1389,6 +1389,18 @@ function vLogin(){
     ${isStandalone()?'':`<div class="lg-inst"><button type="button" class="lg-opt" id="lgInst"><b>Instalar a app</b><span>Abre como uma app, direto do ecrã principal</span></button><p class="note" id="lgInstHelp" hidden></p></div>`}`
    :`<div class="authalt"><button type="button" class="linkish" data-auth="in">‹ Voltar a entrar</button></div>`}</div>`;
 }
+/* Reenviar o email de confirmação (com pausa de 60 s) */
+let reMail='',reAt=0;
+function showResend(email){reMail=email;const r=$('#authRe');if(r)r.hidden=false}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-resend]');if(!b)return;
+  const m=$('#authMsg'),w=Math.ceil((reAt+60000-Date.now())/1000);
+  if(w>0){m.textContent=`Espera ${w} s antes de reenviar.`;return}
+  if(!reMail){m.textContent='Escreve o teu email e tenta entrar para reenviar.';return}
+  b.disabled=true;m.textContent='A reenviar…';
+  try{const {error}=await sb.auth.resend({type:'signup',email:reMail,options:{emailRedirectTo:appUrl()}});if(error)throw error;
+    reAt=Date.now();m.textContent='Reenviámos o email para '+reMail+'. Vê também o spam.'}
+  catch(err){const t=String(err&&err.message||'');m.textContent=/rate limit|seconds/i.test(t)?'Demasiadas tentativas. Espera um pouco.':'Não foi possível reenviar. Tenta mais tarde.'}
+  b.disabled=false});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-auth]');if(!b)return;authMode=b.dataset.auth;route()});
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='authf')return;e.preventDefault();
@@ -1401,12 +1413,12 @@ document.addEventListener('submit',async e=>{
       if(authMode==='agency'&&!agName){m.textContent='Falta o nome da agência.';btn.disabled=false;return}
       const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:appUrl()}});if(error)throw error;
       if(agName)try{localStorage.setItem('rc-new-agency',agName)}catch(_){}
-      if(!data.session){m.textContent='Conta criada. Confirma o email que te enviámos e depois entra aqui.';authMode='in';btn.disabled=false;return}}
+      if(!data.session){m.textContent='Conta criada. Confirma o email que te enviámos e depois entra aqui.';authMode='in';showResend(email);btn.disabled=false;return}}
     else if(authMode==='recover'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:appUrl()});if(error)throw error;m.textContent='Se o email existir, recebes um link para escolher uma password nova.';btn.disabled=false;return}
     else if(authMode==='newpass'){const {error}=await sb.auth.updateUser({password:pass});if(error)throw error;authMode='in';toast('Password alterada')}
     else{const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error}
     await afterLogin();
-  }catch(err){const t=String(err&&err.message||'');m.textContent=/invalid login/i.test(t)?'Email ou password errados.':/already registered/i.test(t)?'Já existe uma conta com este email. Entra em vez de criar.':/rate limit/i.test(t)?'Demasiadas tentativas. Espera um pouco.':/not confirmed/i.test(t)?'Ainda não confirmaste o email.':'Erro: '+t;btn.disabled=false}
+  }catch(err){const t=String(err&&err.message||'');m.textContent=/invalid login/i.test(t)?'Email ou password errados.':/already registered/i.test(t)?'Já existe uma conta com este email. Entra em vez de criar.':/rate limit/i.test(t)?'Demasiadas tentativas. Espera um pouco.':/not confirmed/i.test(t)?'Ainda não confirmaste o email.':'Erro: '+t;if(/not confirmed/i.test(t))showResend(email);btn.disabled=false}
 });
 function vNoAgency(){
   return `<div class="empty"><h2>Ainda não estás em nenhuma agência</h2>
