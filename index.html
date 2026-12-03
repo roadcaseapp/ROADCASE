@@ -90,6 +90,8 @@ main{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .pill{font-size:13px;font-weight:700;padding:4px 8px;border-radius:4px;background:var(--bg);white-space:nowrap}
 .pill.hot{background:var(--red);color:#fff}
 #offb{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#2a2c2f;color:#f4c36a;border-top:2px solid var(--red);text-align:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font:600 14px/1.3 Archivo,system-ui,sans-serif}
+.pwrap{position:relative;display:block}.pwrap input{width:100%;padding-right:68px}.pwtog{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:14px;cursor:pointer}.pwtog:hover{background:var(--bg)}
+[aria-label=Conta] .mhead b{font:500 21px/1.2 Archivo,system-ui,sans-serif}[aria-label=Conta] .mi{font-weight:400}[aria-label=Conta] .mhead .k{font-weight:400}
 #ptr{position:fixed;top:calc(60px + env(safe-area-inset-top));left:50%;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--panel);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:700;z-index:6;opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s}#ptr.go{border-color:var(--red);color:var(--red)}#ptr.spin{animation:ptrspin .8s linear infinite;font-size:0;border-top-color:var(--red)}@keyframes ptrspin{to{rotate:360deg}}@media(prefers-reduced-motion:reduce){#ptr.spin{animation:none;font-size:18px}#ptr.spin::before{content:'…'}}
 html,body{overscroll-behavior-y:contain}
 .mxk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.mxk div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.mxk b{display:block;font-size:22px;line-height:1.2}.mxk span{font-size:13px;color:var(--mute)}
@@ -252,8 +254,8 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
 .rad input:checked+span{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
 .rad input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
 .bandpick{display:grid;gap:6px;margin-top:8px}
-#acct{padding:0;width:42px;display:grid;place-items:center}#acct[hidden],#ctx[hidden],#inst[hidden]{display:none}
-@media(max-width:480px){.bar .cl{display:none}#ctx{width:44px;padding:0;font-size:22px}.bar{gap:6px}.bar select{max-width:118px}}
+#acct{padding:0;width:42px;display:grid;place-items:center}#acct[hidden],#inst[hidden]{display:none}
+@media(max-width:480px){.bar .cl{display:none}.bar{gap:6px}.bar select{max-width:118px}}
 .agf{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin-bottom:4px}
 .agf button{flex:none;min-height:38px;border-radius:20px;border:1.5px solid var(--line);background:var(--panel);font-size:14px;padding:0 14px}
 .agf button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -303,7 +305,6 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
   <select id="role" aria-label="Perfil" hidden><option value="art">Artista</option><option value="tec">Técnico</option><option value="prod">Produção</option></select>
   <span class="badge" id="ro" hidden>Consulta</span>
   <button id="inst" type="button" hidden title="Instalar o Roadcase como app no computador">Instalar app</button>
-  <button id="ctx" type="button" hidden></button>
   <button id="acct" type="button" hidden aria-label="Conta e agência" title="Conta e agência"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </header>
 <main id="app"></main>
@@ -413,6 +414,11 @@ async function qc(key,mk){
 }
 const offErr=m=>navigator.onLine&&!S.offAt?m:'Sem ligação — esta página ainda não foi guardada para consulta offline';
 window.addEventListener('online',()=>{if(S.offAt)location.reload()});
+let pwT=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pw]');if(!b)return;e.preventDefault();
+  const i=b.parentElement.querySelector('input');const show=i.type==='password';
+  i.type=show?'text':'password';b.textContent=show?'Ocultar':'Ver';b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Esconder a password':'Mostrar a password');
+  clearTimeout(pwT);if(show)pwT=setTimeout(()=>{if(b.isConnected){i.type='password';b.textContent='Ver';b.setAttribute('aria-pressed',false);b.setAttribute('aria-label','Mostrar a password')}},8000)});
 async function loadBands(){let qb=sb.from('bands').select('*');if(S.filter&&S.filter!=='all')qb=qb.eq('agency_id',S.filter);S.bands=(await qc('bands:'+(S.filter||'all'),()=>qb.order('name'))).map(withId);S.bandsOk=true}
 const agName=id=>(S.agencies.find(a=>a.id===id)||{}).name||'';
 const canEditAg=id=>{const a=S.agencies.find(x=>x.id===id);return !!a&&!!a._mem&&['admin','editor'].includes(a._mem.role)};
@@ -475,7 +481,7 @@ const stripShow=s=>{const o={...s};delete o._id;delete o._sections;delete o.form
 function refresh(){if(!$('#ovl').innerHTML)route()}
 
 /* ---------- Vistas ---------- */
-function setCtx(label,fn){const c=$('#ctx');if(!label||!canWrite||!S.ag){c.hidden=true;c.onclick=null;return}c.hidden=false;const m=/^\+\s*(.*)$/.exec(label);c.innerHTML=m?`+<span class="cl"> ${esc(m[1])}</span>`:esc(label);c.setAttribute('aria-label',label);c.onclick=fn}
+function setCtx(){return}
 
 function vBands(){
   const multiAg=S.agencies.length>1,all=S.filter==='all';
@@ -500,16 +506,15 @@ function vBand(bid){
   const years=[...new Set(tours.map(t=>t.year||'Sem ano'))];
   return crumbs([['Início',''],[b.name,'']])+
   `<div class="bandHead" style="--c:${col(b.color)}"><h1>${esc(b.name)}</h1>${b.kind==='show'&&b.lineup?`<p>${esc(b.lineup)}</p>`:(S.bandX===bid&&S.xOk&&S.forms.length?`<p>${esc(S.forms.map(f=>f.name).join(' · '))}</p>`:'')}
-   ${canWrite?`<div class="acts"><button class="sm" data-a="editBand">Editar ${K('one')} e equipa</button>${canEditAg(b.agency_id)?`<button class="sm" data-go="m-${esc(bid)}">Merch</button>`:''}</div>`:''}</div>
+   ${canWrite?`<div class="acts"><button class="sm" data-a="editBand">Editar ${K('one')} e equipa</button>${canEditAg(b.agency_id)?`<button class="sm" data-go="m-${esc(bid)}">Merch</button>`:''}<button class="sm" data-a="pickShow">+ Data</button></div>`:''}</div>
   <section class="box"><h2>Equipa base</h2><p class="note" style="margin-top:0">Entra automaticamente em cada nova data desta banda.</p>
    ${tabs('base',[['tec','Técnicos',rowsHtml(b.crew,personRow),(b.crew||[]).length],['mus',K('mus'),rowsHtml(b.musicians,personRow),(b.musicians||[]).length]])}</section>
   <section class="box" id="s-form"><h2>Formações</h2><p class="note" style="margin-top:0">Cada data tem uma formação. ${canWrite?'Só vê uma data quem está na formação dela (os gestores veem todas).':'Vês as datas das formações em que estás.'}</p>
    ${!S.xOk||S.bandX!==bid?loading('A carregar formações…'):S.forms.length?`<ul class="rows">${S.forms.map(f=>{const n=S.fm.filter(m=>m.formation_id===f.id).length;return `<li><div><span class="v">${esc(f.name)}</span>${canWrite?`<span class="k">${n} ${n===1?'pessoa':'pessoas'}</span>`:''}</div>${canWrite?`<div class="r"><button type="button" class="sm" data-a="editForm" data-id="${esc(f.id)}">Editar</button></div>`:''}</li>`}).join('')}</ul>`:'<p class="note">Sem formações.</p>'}
    ${canWrite&&S.xOk?'<div class="acts"><button type="button" class="sm" data-a="newForm">+ Formação</button></div>':''}</section>
-  <section class="box"><h2>Perfis</h2><p class="note" style="margin-top:0">O que cada perfil vê nas datas ${curKind==='show'?'deste espetáculo':'desta banda'}.${canWrite?' Muda em Editar '+K('one')+'.':''}</p>
-   <ul class="rows">${PROFILES.map(([p])=>{const a=accessOf(b,p);return `<li><div><span class="v">${profL(p)}</span><span class="k">${a.length===ACCESS.length?'Tudo':a.length?ACCESS.filter(x=>a.includes(x[0])).map(x=>accL(x[0],x[1]).split(' (')[0]).join(' · '):'Só informação geral'}</span></div></li>`}).join('')}</ul></section>
   <section class="box"><h2>${K('riders')}</h2><p class="note" style="margin-top:0">Gerais para todas as tours e datas. PDF ou imagem, até 20 MB.</p>${docBox('band',b.riders,bandSlots(),true)}</section>
   <p class="sect">${K('tours')}</p>
+  ${canWrite&&S.toursOk&&tours.length?`<div class="acts" style="margin:0 0 8px"><button type="button" class="sm" data-a="newTour2">+ ${K('newTour')}</button></div>`:''}
   ${!S.toursOk?loading('A carregar tours…'):tours.length?years.map(y=>`<p class="sect">${esc(y)}</p><ul class="list">${tours.filter(t=>(t.year||'Sem ano')===y).map(t=>`<li class="it" data-go="t-${esc(bid)}--${esc(t._id)}" tabindex="0" role="link"><div class="d"><b>${esc(String(t.year||'—').slice(-2))}</b><span>${esc(t.year||'')}</span></div><div><h3>${esc(t.name)}</h3>${t.notes?`<p>${esc(t.notes)}</p>`:''}</div><span class="pill">Abrir</span></li>`).join('')}</ul>`).join(''):
   `<div class="empty"><h2>Sem ${K('tours').toLowerCase()}</h2><p class="note">${K('emptyTour')}</p>${canWrite?`<button class="pri" data-a="newTour">+ ${K('newTour')}</button>`:''}</div>`}`;
 }
@@ -580,9 +585,7 @@ function vShow(bid,tid,sid){
   ${A('log')?`<section class="box" id="s-log"><h2>Logística</h2>${rowsHtml([...(s.address||s.venue?[{kind:'Venue',name:s.venue||s.event||'Recinto',address:s.address,maps:s.maps,note:s.parking}]:[]),...(s.places||[])],p=>{const m=url(p.maps);return `<li><div><span class="k">${esc(p.kind)}</span><span class="v">${esc(p.name)}</span><span class="k">${esc(p.address||'')}${p.note?' · '+esc(p.note):''}</span></div><div class="r">${phoneBits(p.phone)}${m?`<a class="btn" href="${esc(m)}" target="_blank" rel="noopener">Mapa</a>`:''}</div></li>`})}</section>`:''}
   ${A('stage')||A('vend')?`<section class="box" id="s-tec"><h2>${A('stage')?'Necessidades técnicas':'Empresas'}</h2>${techHtml(s,A('stage'),A('vend'))}</section>`:''}
   ${A('doc')?`<section class="box" id="s-doc"><h2>Riders e desenho de luz</h2>
-    <p class="sub">Desta data</p>${docBox('show',s.docs,SHOW_SLOTS,true)}
-    ${(()=>{const fo=formOf(s.formation_id);return fo&&(docPaths(fo.riders).length)?`<p class="sub">Da formação · ${esc(fo.name)}</p>${docBox('formro',fo.riders,bandSlots(),false)}`:''})()}
-    <p class="sub">${K('ofWho')} · toda a ${K('tour').toLowerCase()}</p>${docBox('bandro',b.riders,bandSlots(),false)}</section>`:''}
+    ${docBox('show',s.docs,SHOW_SLOTS,true)}</section>`:''}
   ${A('fat')?`<section class="box" id="s-fat"><h2>Faturação</h2>${(()=>{const bl=s.billing||{};const L=[['Empresa',bl.company],['Morada',bl.address],['Email',bl.email],['NIF',bl.nif],['Código',bl.code]].filter(x=>x[1]);return rowsHtml(L,x=>`<li><div><span class="k">${x[0]}</span><span class="v">${esc(x[1])}</span></div><div class="r"><button class="sm" data-copy="${esc(x[1])}">Copiar</button></div></li>`)})()}</section>`:''}
   ${s.notes&&A('not')?`<section class="box" id="s-not"><h2>Notas</h2><p style="white-space:pre-wrap">${esc(s.notes)}</p></section>`:''}
   ${canWrite&&canEditAg(b.agency_id)?mxShowBox(bid,s):''}
@@ -823,8 +826,7 @@ async function editShow(s,isNew){
   ${step(2,`<fieldset><legend>Venue</legend><div class="g">${inp('venue','Nome do recinto',s.venue)}${inp('address','Morada',s.address)}${inp('maps','Link Google Maps',s.maps,'url')}${inp('parking','Estacionamento / acesso de cargas',s.parking)}</div></fieldset>
     ${PLACES.map(placeBlock).join('')}${listEd('places',otherPlaces,'Outros locais')}`)}
   ${step(3,`<fieldset><legend>Contactos${S.people.length?` · equipa da formação já incluída`:''}</legend>${tabs('sed',[['tec','Equipa técnica',listEd('contacts',s.contacts,' ',S.people.length?'<button type="button" class="sm" data-a="crew">Repor técnicos da formação</button>':'')],['mus',K('mus'),listEd('musicians',s.musicians,' ',S.people.length?'<button type="button" class="sm" data-a="mus">Repor '+K('mus').toLowerCase()+' da formação</button>':'')]])}</fieldset>`)}
-  ${step(4,`<p class="sub">Desta data</p><div id="edDocs">${docBox('ed',ED.docs,SHOW_SLOTS,true)}</div>
-    <p class="sub">${K('ofWho')} · toda a ${K('tour').toLowerCase()}</p>${docBox('bandro',band?.riders,bandSlots(),false)}<div id="edFo"></div><p class="note">Os ${K('riders').toLowerCase()} e os riders de cada formação mudam-se na página ${curKind==='show'?'do espetáculo':'da banda'}.</p>`)}
+  ${step(4,`<div id="edDocs">${docBox('ed',ED.docs,SHOW_SLOTS,true)}</div>`)}
   ${step(5,`<fieldset><legend>Medidas do palco</legend><div class="g tg">${inp('st_w','Largura (m)',st.w,'text')}${inp('st_d','Profundidade (m)',st.d,'text')}${inp('st_h','Altura (m)',st.h,'text')}</div>${inp('st_note','Notas do palco (ex. + abas técnicas, inclinação)',st.note)}</fieldset>
     <p class="note">Itens da formação desta data (configuram-se em Editar ${K('tour').toLowerCase()}). Marca cada um: <b>✓</b> sim · <b>✗</b> não · <b>?</b> pendente.</p>
     <div id="needsBox"></div>
@@ -890,6 +892,8 @@ function act(el){
   if(a==='editForm')editForm(S.forms.find(x=>x.id===el.dataset.id));
   if(a==='editTour')editTour(path.b,tourOf(path.t));
   if(a==='newShow')editShow(null,true);
+  if(a==='pickShow')pickTourForShow(path.b);
+  if(a==='newTour2')editTour(path.b,null);
   if(a==='edit'&&cur)editShow(cur,false);
   if(a==='dup'&&cur){const c=JSON.parse(JSON.stringify(cur));delete c._id;c.docs={};c.venue='';c.parking='';c.needs={};delete c.checks;c.stage={};['date','event','city','address','maps','client'].forEach(k=>c[k]='');c.places=(c.places||[]).map(p=>({kind:p.kind}));editShow(c,true)}
   if(a==='share'&&cur)copy(summary(cur));
@@ -1012,6 +1016,17 @@ function parentHash(){const p=parse();if(p.v==='show')return `t-${p.b}--${p.t}`;
   document.addEventListener('touchcancel',()=>{g=null;clear()});
 }
 /* ---------- Adicionar: banda ou espetáculo ---------- */
+function pickTourForShow(bid){
+  if(!canWrite||!bid)return;
+  if(!S.toursOk||S.tB!==bid){toast('A carregar…');return}
+  const ts=[...S.tours].sort((x,y)=>(y.year||0)-(x.year||0)||(x.name||'').localeCompare(y.name||''));
+  if(!ts.length){toast('Cria primeiro uma '+K('tour').toLowerCase());editTour(bid,null);return}
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Escolher tour"><div class="mhead"><span class="sq" style="background:var(--red)"></span><div><b>Nova data</b><span class="k">Em que ${K('tour').toLowerCase()}?</span></div></div>
+   ${ts.map(t=>`<button type="button" class="mi lg-opt2" data-tp="${esc(t._id)}"><b>${esc(t.name)}</b><span>${esc(String(t.year||''))}</span></button>`).join('')}
+   <button type="button" class="mi" data-tp="">Cancelar</button></div></div>`;
+  const ov=$('#ovl .ov');ov.addEventListener('click',e=>{if(e.target===ov){closeMenu();return}const t=e.target.closest('[data-tp]');if(!t)return;
+    const id=t.dataset.tp;if(!id){closeMenu();return}$('#ovl').innerHTML='';path.t=id;editShow(null,true)});
+}
 function addChooser(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Adicionar"><div class="mhead"><span class="sq" style="background:var(--red)"></span><div><b>Adicionar</b><span class="k">O que vai andar na estrada?</span></div></div>
    <button type="button" class="mi lg-opt2" data-m="band"><b>Banda / artista</b><span>Concertos, tours, músicos</span></button>
@@ -1362,7 +1377,7 @@ function vLogin(){
   <form id="authf" class="authf">
     ${ag?`<label>Nome da agência / produtora<input name="agency" type="text" autocomplete="organization" required></label>`:''}
     ${np?'':`<label>Email<input name="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="off"></label>`}
-    ${rec?'':`<label>Password<input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
+    ${rec?'':`<label>Password<span class="pwrap"><input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required><button type="button" class="pwtog" data-pw aria-pressed="false" aria-label="Mostrar a password">Ver</button></span></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
     <button class="pri" type="submit">${np?'Guardar password':rec?'Enviar link':ag?'Criar agência':up?'Criar conta':'Entrar'}</button>
     <p class="authmsg" id="authMsg" role="status"></p>
   </form>
