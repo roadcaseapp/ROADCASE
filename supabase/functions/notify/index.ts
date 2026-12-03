@@ -4,7 +4,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
 const cors = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://roadcaseapp.github.io',
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -49,16 +50,18 @@ Deno.serve(async (req) => {
       if (te) throw te;
       const hash = /^#[A-Za-z0-9_-]{0,200}$/.test(String(m.url || '')) ? String(m.url) : '';
       const payload = JSON.stringify({ title: clip(m.title, 80) || 'Roadcase', body: clip(m.body, 200), url: hash, tag: clip(m.tag, 60) || undefined });
-      for (const t of targets || []) {
-        if (seen.has(t.endpoint)) continue;
-        seen.add(t.endpoint);
-        try {
-          await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, { TTL: 86400 });
-          sent++;
-        } catch (e) {
+      const list = (targets || []).filter((t: { endpoint: string }) => !seen.has(t.endpoint));
+      for (const t of list) seen.add(t.endpoint);
+      // envio em paralelo, no máximo 10 de cada vez
+      for (let i = 0; i < list.length; i += 10) {
+        const res = await Promise.allSettled(list.slice(i, i + 10).map((t: { endpoint: string; p256dh: string; auth: string }) =>
+          webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, { TTL: 86400 })));
+        for (let j = 0; j < res.length; j++) {
+          const r = res[j];
+          if (r.status === 'fulfilled') { sent++; continue; }
           failed++;
-          const code = (e as { statusCode?: number }).statusCode;
-          if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('endpoint', t.endpoint);
+          const code = (r.reason as { statusCode?: number })?.statusCode;
+          if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('endpoint', list[i + j].endpoint);
         }
       }
     }

@@ -358,7 +358,7 @@ language sql stable security definer set search_path = public as $$
   join public.formations f on f.id = fm.formation_id
   join public.people p on p.id = fm.person_id
   join auth.users u on lower(trim(p.email)) = lower(u.email)
-  where u.id = auth.uid() and f.band_id = b
+  where u.id = auth.uid() and u.email_confirmed_at is not null and f.band_id = b
 $$;
 
 create or replace function public.can_see_show_row(a uuid, b uuid, f uuid) returns boolean
@@ -457,7 +457,7 @@ language plpgsql security definer set search_path = public as $$
 declare em text; n int := 0; i public.invites;
 begin
   if auth.uid() is null then return 0; end if;
-  select lower(email) into em from auth.users where id = auth.uid();
+  select lower(email) into em from auth.users where id = auth.uid() and email_confirmed_at is not null;
   if em is null then return 0; end if;
   for i in select * from public.invites where email = em loop
     insert into public.members(agency_id, user_id, email, name, role, profile, band_ids)
@@ -558,8 +558,14 @@ grant execute on function public.delete_my_account() to authenticated;
 -- ---------- Ficheiros (riders, desenhos de luz) ---------------------------
 -- Pasta = id da agência. Membros leem; admin/editor carregam e apagam.
 
-insert into storage.buckets (id, name, public) values ('files', 'files', false)
-  on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('files', 'files', false, 52428800,
+  array['application/pdf','image/png','image/jpeg','image/webp','image/gif','image/heic','image/heif','text/plain','text/csv',
+        'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.oasis.opendocument.text','application/vnd.oasis.opendocument.spreadsheet','application/vnd.oasis.opendocument.presentation',
+        'audio/mpeg','audio/wav','audio/x-wav'])
+  on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists rc_files_read on storage.objects;
 create policy rc_files_read on storage.objects for select to authenticated
@@ -588,7 +594,7 @@ declare uid uuid; m public.members; i public.invites; prof text := case when kin
 begin
   em := lower(trim(coalesce(em, '')));
   if em = '' or position('@' in em) < 2 then return 'none'; end if;
-  select id into uid from auth.users where lower(email) = em limit 1;
+  select id into uid from auth.users where lower(email) = em and email_confirmed_at is not null limit 1;
   if uid is not null then
     select * into m from public.members where agency_id = a and user_id = uid;
     if found then
@@ -968,7 +974,7 @@ returns table(user_id uuid, endpoint text, p256dh text, auth text)
 language sql stable security definer set search_path = public as $$
   select s.user_id, s.endpoint, s.p256dh, s.auth
   from public.push_subscriptions s
-  join auth.users u on u.id = s.user_id
+  join auth.users u on u.id = s.user_id and u.email_confirmed_at is not null
   join public.formations f on f.id = p_formation
   where s.user_id is distinct from p_exclude
     and exists (select 1 from public.members m
@@ -979,3 +985,24 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.push_targets(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.push_targets(uuid, uuid) to service_role;
+
+-- ---------- Endurecimento: quem pode executar o quê -----------------------
+-- Funções de gatilho: ninguém as chama diretamente (os gatilhos funcionam na mesma).
+revoke all on function public._agency_creator_admin(), public._band_default_formation(), public._fill_parent_ids(),
+  public._fm_fill(), public._keep_one_admin(), public._keep_one_formation(), public._merch_fill(), public._person_invite()
+  from public, anon, authenticated;
+-- Funções de apoio e RPCs: só com sessão iniciada (ping fica aberta para o "manter ativo").
+revoke all on function public.allowed_sections(uuid,uuid), public.can_create_agency(), public.can_edit(uuid),
+  public.can_see_band(uuid,uuid), public.can_see_show(uuid), public.can_see_show_row(uuid,uuid,uuid), public.claim_invites(),
+  public.create_agency(text), public.is_admin(uuid), public.is_member(uuid), public.my_formation_ids(uuid), public.my_role(uuid),
+  public.people_status(uuid), public.resend_invite(uuid), public.tour_shows(uuid), public.upcoming_shows(int)
+  from public, anon;
+grant execute on function public.allowed_sections(uuid,uuid), public.can_create_agency(), public.can_edit(uuid),
+  public.can_see_band(uuid,uuid), public.can_see_show(uuid), public.can_see_show_row(uuid,uuid,uuid), public.claim_invites(),
+  public.create_agency(text), public.is_admin(uuid), public.is_member(uuid), public.my_formation_ids(uuid), public.my_role(uuid),
+  public.people_status(uuid), public.resend_invite(uuid), public.tour_shows(uuid), public.upcoming_shows(int)
+  to authenticated;
+alter function public._touch() set search_path = public;
+alter function public.default_access(text) set search_path = public;
+alter function public.filter_show(jsonb, text[]) set search_path = public;
+alter function public.ping() set search_path = public;

@@ -40,7 +40,7 @@ returns table(user_id uuid, endpoint text, p256dh text, auth text)
 language sql stable security definer set search_path = public as $$
   select s.user_id, s.endpoint, s.p256dh, s.auth
   from public.push_subscriptions s
-  join auth.users u on u.id = s.user_id
+  join auth.users u on u.id = s.user_id and u.email_confirmed_at is not null
   join public.formations f on f.id = p_formation
   where s.user_id is distinct from p_exclude
     and exists (select 1 from public.members m
