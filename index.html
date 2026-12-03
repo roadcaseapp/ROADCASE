@@ -48,6 +48,22 @@ main{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:4px 0 14px}
 .head h1{font-size:clamp(36px,8vw,52px)}
 .sect{font-size:15px;color:var(--mute);margin:22px 0 8px;font-weight:700}
+/* ---------- Portátil / ecrã largo: barra lateral + 2 colunas (telemóvel não muda) ---------- */
+#side{display:none}
+@media (min-width:1100px){
+  body.hasside #side{display:block;position:fixed;left:0;top:var(--barh,56px);bottom:0;width:250px;overflow:auto;padding:16px 12px 40px;background:var(--panel);border-right:1px solid var(--line);z-index:4}
+  body.hasside main{max-width:none;margin:0 0 0 250px;padding:20px clamp(24px,3vw,48px) 80px}
+  body.hasside main>*{max-width:1120px}
+  #side h2{font-size:15px;font-family:Archivo,system-ui,sans-serif;font-weight:700;color:var(--mute);margin:0 8px 8px;text-transform:uppercase;letter-spacing:.06em}
+  #side .sl{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 10px;margin:0 0 2px;border:0;border-radius:8px;background:transparent;text-align:left;font-weight:600;font-size:15px;cursor:pointer}
+  #side .sl:hover{background:var(--bg)}
+  #side .sl[aria-current=true]{background:var(--bg);box-shadow:inset 3px 0 0 var(--red)}
+  #side .sl i{flex:none;width:12px;height:12px;border-radius:3px;background:var(--c,#151515)}
+  #side .sl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #side .sl.all{margin-bottom:10px}
+  .cols{column-count:2;column-gap:18px;margin-top:12px}
+  .cols>.box{break-inside:avoid;margin-top:0;margin-bottom:14px}
+}
 /* splash */
 #splash{position:fixed;inset:0;z-index:50;background:var(--tape);color:var(--tapeInk);display:grid;place-content:center;justify-items:center;gap:16px;--cut:var(--tape);transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -308,6 +324,7 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
   <button id="inst" type="button" hidden title="Instalar o Roadcase como app no computador">Instalar app</button>
   <button id="acct" type="button" hidden aria-label="Conta e agência" title="Conta e agência"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </header>
+<aside id="side" aria-label="Artistas"></aside>
 <main id="app"></main>
 <div id="ovl"></div>
 <input type="file" id="fileIn" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
@@ -509,12 +526,14 @@ function vBand(bid){
   return crumbs([['Início',''],[b.name,'']])+
   `<div class="bandHead" style="--c:${col(b.color)}"><h1>${esc(b.name)}</h1>${b.kind==='show'&&b.lineup?`<p>${esc(b.lineup)}</p>`:(S.bandX===bid&&S.xOk&&S.forms.length?`<p>${esc(S.forms.map(f=>f.name).join(' · '))}</p>`:'')}
    ${canWrite?`<div class="acts"><button class="sm" data-a="editBand">Editar ${K('one')} e equipa</button>${canEditAg(b.agency_id)?`<button class="sm" data-go="m-${esc(bid)}">Merch</button>`:''}<button class="sm" data-a="pickShow">+ Data</button></div>`:''}</div>
+  <div class="cols">
   <section class="box"><h2>Equipa base</h2><p class="note" style="margin-top:0">Entra automaticamente em cada nova data desta banda.</p>
    ${tabs('base',[['tec','Técnicos',rowsHtml(b.crew,personRow),(b.crew||[]).length],['mus',K('mus'),rowsHtml(b.musicians,personRow),(b.musicians||[]).length]])}</section>
   <section class="box" id="s-form"><h2>Formações</h2><p class="note" style="margin-top:0">Cada data tem uma formação. ${canWrite?'Só vê uma data quem está na formação dela (os gestores veem todas).':'Vês as datas das formações em que estás.'}</p>
    ${!S.xOk||S.bandX!==bid?loading('A carregar formações…'):S.forms.length?`<ul class="rows">${S.forms.map(f=>{const n=S.fm.filter(m=>m.formation_id===f.id).length;return `<li><div><span class="v">${esc(f.name)}</span>${canWrite?`<span class="k">${n} ${n===1?'pessoa':'pessoas'}</span>`:''}</div>${canWrite?`<div class="r"><button type="button" class="sm" data-a="editForm" data-id="${esc(f.id)}">Editar</button></div>`:''}</li>`}).join('')}</ul>`:'<p class="note">Sem formações.</p>'}
    ${canWrite&&S.xOk?'<div class="acts"><button type="button" class="sm" data-a="newForm">+ Formação</button></div>':''}</section>
   <section class="box"><h2>${K('riders')}</h2><p class="note" style="margin-top:0">Gerais para todas as tours e datas. PDF ou imagem, até 20 MB.</p>${docBox('band',b.riders,bandSlots(),true)}</section>
+  </div>
   <p class="sect">${K('tours')}</p>
   ${canWrite&&S.toursOk&&tours.length?`<div class="acts" style="margin:0 0 8px"><button type="button" class="sm" data-a="newTour2">+ ${K('newTour')}</button></div>`:''}
   ${!S.toursOk?loading('A carregar tours…'):tours.length?years.map(y=>`<p class="sect">${esc(y)}</p><ul class="list">${tours.filter(t=>(t.year||'Sem ano')===y).map(t=>`<li class="it" data-go="t-${esc(bid)}--${esc(t._id)}" tabindex="0" role="link"><div class="d"><b>${esc(String(t.year||'—').slice(-2))}</b><span>${esc(t.year||'')}</span></div><div><h3>${esc(t.name)}</h3>${t.notes?`<p>${esc(t.notes)}</p>`:''}</div><span class="pill">Abrir</span></li>`).join('')}</ul>`).join(''):
@@ -581,6 +600,7 @@ function vShow(bid,tid,sid){
   </div>
   <p class="note proft">A ver como <b>${esc(pname)}</b>${(canWrite?accessOf(b,role).length:(s._sections||[]).length)<ACCESS.length?' · algumas secções ocultas para este perfil':''}</p>
   ${secs.length?`<nav class="chips" aria-label="Secções">${secs.map(([k,x])=>`<button data-sec="${k}">${x}</button>`).join('')}</nav>`:'<p class="empty">Este perfil não tem acesso a mais secções desta banda.</p>'}
+  <div class="cols">
   ${A('hor')?`<section class="box" id="s-hor"><h2>Horário</h2>${s.travel?`<p class="note">Viagem: ${esc(s.travel)}</p>`:''}
     ${tl.length?`<ol class="run">${tl.map((it,i)=>`<li class="${st[i]}"><span class="tm">${esc(it.time||'—')}${it.end?`<small> –${esc(it.end)}</small>`:''}</span><span class="lb">${esc(it.label)}${st[i]==='now'?'<span class="tag">AGORA</span>':st[i]==='next'&&n===0?'<span class="tag">A SEGUIR</span>':''}</span></li>`).join('')}</ol>`:'<p class="note">Sem horário.</p>'}</section>`:''}
   ${A('tec')||A('mus')?`<section class="box" id="s-con"><h2>Contactos</h2>${tabs('con',[...(A('tec')?[['tec','Equipa técnica',rowsHtml(s.contacts,personRow),(s.contacts||[]).length]]:[]),...(A('mus')?[['mus',K('mus'),rowsHtml(s.musicians,personRow),(s.musicians||[]).length]]:[])])}</section>`:''}
@@ -591,7 +611,7 @@ function vShow(bid,tid,sid){
   ${A('fat')?`<section class="box" id="s-fat"><h2>Faturação</h2>${(()=>{const bl=s.billing||{};const L=[['Empresa',bl.company],['Morada',bl.address],['Email',bl.email],['NIF',bl.nif],['Código',bl.code]].filter(x=>x[1]);return rowsHtml(L,x=>`<li><div><span class="k">${x[0]}</span><span class="v">${esc(x[1])}</span></div><div class="r"><button class="sm" data-copy="${esc(x[1])}">Copiar</button></div></li>`)})()}</section>`:''}
   ${s.notes&&A('not')?`<section class="box" id="s-not"><h2>Notas</h2><p style="white-space:pre-wrap">${esc(s.notes)}</p></section>`:''}
   ${canWrite&&canEditAg(b.agency_id)?mxShowBox(bid,s):''}
-  <section class="box" id="s-chk"><h2>CheckList</h2><p class="note" style="margin-top:0">A tua lista para esta data. Só tu a vês.</p><div id="ckBody">${ckBody(s._id)}</div></section>`;
+  <section class="box" id="s-chk"><h2>CheckList</h2><p class="note" style="margin-top:0">A tua lista para esta data. Só tu a vês.</p><div id="ckBody">${ckBody(s._id)}</div></section></div>`;
 }
 function summary(s){const A=k=>can(bandOf(path.b),k,s);
   const L=[`${(s.artist||'').toUpperCase()} — ${s.event||''}`,fmtDay(s.date)+(s.showTime?` · palco ${s.showTime}`:''),s.address||'',url(s.maps),''];
@@ -618,13 +638,29 @@ function parse(){
   if(h==='equipa')return{v:'team'};
   return{v:'bands'};
 }
+/* Barra lateral (só em ecrã largo): lista de artistas */
+const wideMq=window.matchMedia('(min-width:1100px)');
+function renderSide(){
+  const sd=$('#side');if(!sd)return;
+  document.body.classList.toggle('hasside',!!(S.me&&S.ag&&S.bandsOk));
+  const h=document.querySelector('header.bar');if(h)document.documentElement.style.setProperty('--barh',h.offsetHeight+'px');
+  if(!(S.me&&S.ag&&S.bandsOk)){sd.innerHTML='';return}
+  const list=[...(S.bands||[])].sort((x,y)=>(x.name||'').localeCompare(y.name||''));
+  sd.innerHTML=`<button type="button" class="sl all" data-go="" ${path.v==='bands'?'aria-current="true"':''}><span>Todos os artistas</span></button><h2>Artistas</h2>`+
+    list.map(b=>`<button type="button" class="sl" data-go="b-${esc(b._id)}" ${path.b===b._id?'aria-current="true"':''} title="${esc(b.name)}"><i style="--c:${col(b.color)}"></i><span>${esc(b.name)}</span></button>`).join('')+
+    `<button type="button" class="sl" data-go="equipa" ${path.v==='team'?'aria-current="true"':''}><span>Equipa e convites</span></button>`;
+}
+wideMq.addEventListener&&wideMq.addEventListener('change',()=>renderSide());
+$('#side').addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(el){location.hash=el.dataset.go;window.scrollTo(0,0)}});
+window.addEventListener('resize',()=>{const h=document.querySelector('header.bar');if(h)document.documentElement.style.setProperty('--barh',h.offsetHeight+'px')});
 function route(){
   path=parse();cur=null;const app=$('#app');
-  if(!S.me){setCtx(null);app.innerHTML=vLogin();return}
-  if(!S.ag){setCtx(null);app.innerHTML=vNoAgency();return}
+  if(!S.me){setCtx(null);app.innerHTML=vLogin();renderSide();return}
+  if(!S.ag){setCtx(null);app.innerHTML=vNoAgency();renderSide();return}
   if(path.b){const bb=bandOf(path.b);if(bb&&bb.agency_id!==S.ag)applyCtx(bb.agency_id)}
   curKind=(path.b&&bandOf(path.b)||{}).kind||'band';updBadge();
   app.innerHTML=path.v==='team'?vTeam():path.v==='merch'?vMerch(path.b):path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands();
+  renderSide();
 }
 
 /* ---------- Editores ---------- */
