@@ -997,6 +997,19 @@ function parentHash(){const p=parse();if(p.v==='show')return `t-${p.b}--${p.t}`;
   document.addEventListener('touchend',()=>{if(!sw)return;const go=sw.lock==='x'&&sw.dx>=90;sw=null;reset();if(go){const h=parentHash();if(h!==null){location.hash=h;window.scrollTo(0,0)}}});
   document.addEventListener('touchcancel',()=>{sw=null;reset()});
 }
+/* Atualiza os dados da página atual sem recarregar a app nem sair dela */
+let refreshing=false;
+async function softRefresh(){
+  if(refreshing)return;refreshing=true;
+  try{
+    if(!navigator.onLine){toast('Sem ligação');return}
+    invalidate();S.teamOk=false;S.mx=null;
+    await loadBands().catch(()=>{});
+    route();
+    toast('Atualizado');
+  }catch(e){toast('Não foi possível atualizar')}
+  finally{refreshing=false}
+}
 /* ---------- Puxar para baixo para recarregar ---------- */
 {
   const el=document.createElement('div');el.id='ptr';el.setAttribute('aria-hidden','true');el.textContent='↓';document.body.appendChild(el);
@@ -1014,7 +1027,7 @@ function parentHash(){const p=parse();if(p.v==='show')return `t-${p.b}--${p.t}`;
     if(g.lock==='n'){g=null;clear();return}if(g.lock!=='y')return;
     g.dy=Math.max(0,dy)*.6;paint(g.dy/TH);if(e.cancelable)e.preventDefault()},{passive:false});
   document.addEventListener('touchend',()=>{if(!g)return;const go=g.lock==='y'&&g.dy>=TH;g=null;
-    if(go){paint(1,true);setTimeout(()=>location.reload(),250)}else clear()});
+    if(go){paint(1,true);softRefresh().finally(()=>setTimeout(clear,300))}else clear()});
   document.addEventListener('touchcancel',()=>{g=null;clear()});
 }
 /* ---------- Adicionar: banda ou espetáculo ---------- */
