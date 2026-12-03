@@ -212,7 +212,7 @@ textarea.grow{min-height:44px;resize:none;overflow:hidden;overflow-wrap:anywhere
 .mhead{display:flex;gap:12px;align-items:center;padding:4px 4px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
 .mhead .sq{width:40px;height:40px;border-radius:8px;background:var(--c);flex:none}
 .mhead b{display:block;font:800 26px/1.1 "Big Shoulders Display",sans-serif}.mhead .k{font-size:13px;color:var(--mute)}
-.mi{display:block;width:100%;text-align:left;border:0;border-radius:8px;min-height:50px;padding:0 14px;font-size:17px}
+a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a.mi.pri{color:#fff}.mi{display:block;width:100%;text-align:left;border:0;border-radius:8px;min-height:50px;padding:0 14px;font-size:17px}
 .mi:hover{background:var(--bg)}.mi.danger{color:var(--red)}.mi.pri:disabled{opacity:.4;cursor:not-allowed}
 .mi.pri,.mi.pri:hover{background:var(--red);color:#fff;text-align:center;margin:10px 0 4px}
 .warn{background:color-mix(in srgb,var(--red) 12%,var(--panel));border-left:4px solid var(--red);padding:12px;border-radius:6px;margin:6px 0}
@@ -513,7 +513,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(
   const root=b.closest('section,fieldset,form')||document;root.querySelectorAll(`[data-tab^="${g}:"]`).forEach(x=>x.setAttribute('aria-selected',x===b));root.querySelectorAll(`[data-pane^="${g}:"]`).forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab)});
 const personRow=c=>{const tel=String(c.phone||'').replace(/[^\d+]/g,'');const has=c.phone||c.email;
   return `<li class="pr"><div><span class="k">${esc(c.role||'')}</span><span class="v">${esc(c.name||'—')}</span></div>
-  <div class="ct">${(()=>{const st=canWrite&&c.id&&c.email?S.pst[c.id]:'';return st==='pending'?`<span class="ist"><span class="pill">Convite pendente</span><button type="button" class="sm" data-resend="${esc(c.id)}">Reenviar</button></span>`:st==='accepted'?'<span class="pill ok">Ligado à app</span>':''})()}${has?`<button type="button" class="sm" data-more aria-expanded="false">Contactos</button>`:'<span class="k">sem contacto</span>'}</div>
+  <div class="ct">${(()=>{const st=canWrite&&c.id&&c.email?S.pst[c.id]:'';return st==='pending'?`<span class="ist"><span class="pill">Convite pendente</span><button type="button" class="sm" data-resend="${esc(c.id)}">Enviar convite</button></span>`:st==='accepted'?'<span class="pill ok">Ligado à app</span>':''})()}${has?`<button type="button" class="sm" data-more aria-expanded="false">Contactos</button>`:'<span class="k">sem contacto</span>'}</div>
   ${has?`<div class="more" hidden>${c.phone?`<div class="ml"><span class="k">Telefone</span><span class="ph v">${esc(c.phone)}</span><span class="r"><a class="btn" href="tel:${esc(tel)}">Ligar</a><button class="sm" data-copy="${esc(c.phone)}">Copiar</button></span></div>`:''}
   ${c.email?`<div class="ml"><span class="k">Email</span><span class="v em">${esc(c.email).replace('@','@<wbr>')}</span><span class="r"><a class="btn" href="mailto:${esc(c.email)}">Enviar</a><button class="sm" data-copy="${esc(c.email)}">Copiar</button></span></div>`:'<div class="ml"><span class="k">Email</span><span class="k">não indicado</span></div>'}</div>`:''}</li>`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;const m=b.closest('li').querySelector('.more');const open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Fechar':'Contactos'});
@@ -984,12 +984,31 @@ function bandMenu(id){
   ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 }
 function closeMenu(){$('#ovl').innerHTML='';refresh()}
+function inviteText(p){const u=location.origin+location.pathname;
+  return `Olá ${p.name||''},\n\nFoste convidado(a) para o Roadcase, a app com as datas, horários e informação da tour.\n\n1. Abre: ${u}\n2. Toca em "Fui convidado"\n3. Cria a conta com este email: ${p.email}\n\nDepois de entrares, vês logo as datas em que estás.`}
+function waNumber(ph){let d=String(ph||'').replace(/[^\d+]/g,'');if(!d)return'';if(d.startsWith('+'))return d.slice(1).replace(/\D/g,'');if(d.startsWith('00'))return d.slice(2);return/^[29]\d{8}$/.test(d)?'351'+d:d}
+function inviteSheet(p){
+  const t=inviteText(p),n=waNumber(p.phone);
+  $('#ovl').innerHTML=`<div class="ov sheetov" data-a="mclose"><div class="sheet msheet" role="dialog" aria-label="Enviar convite">
+    <div class="mhead"><div><b>Enviar convite a ${esc(p.name||p.email)}</b><span class="k">${esc(p.email)}</span></div></div>
+    <p class="note">A app não envia mensagens sozinha. Escolhe como queres enviar — a mensagem já vai escrita.</p>
+    <div id="mbody"><a class="mi pri" id="ivWa" href="https://wa.me/${n}?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Enviar por WhatsApp${n?'':' (escolhes o contacto)'}</a>
+    <a class="mi" id="ivMail" href="mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Convite para o Roadcase')}&body=${encodeURIComponent(t)}">Enviar por email</a>
+    <button type="button" class="mi" data-iv="copy">Copiar mensagem</button>
+    <button type="button" class="mi" data-iv="close">Fechar</button></div></div></div>`;
+  $('#ivWa').focus();
+  $('#ovl').dataset.iv=JSON.stringify({t});
+  const ov=$('#ovl .ov');ov.addEventListener('click',e=>{if(e.target===ov)closeMenu()});ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-iv]');if(!b)return;
+  if(b.dataset.iv==='copy'){try{copy(JSON.parse($('#ovl').dataset.iv).t)}catch(_){}return}
+  if(b.dataset.iv==='close')closeMenu()});
 async function resendInvite(pid){
   try{const r=await q(sb.rpc('resend_invite',{p_person:pid}));const p=S.people.find(x=>x.id===pid);S.pst[pid]=r;refresh();
     if(r==='accepted'){toast('Já está ligado à app');return}
-    toast('Convite renovado — a abrir o email…');
-    if(p&&p.email){const u=location.origin+location.pathname;location.href=`mailto:${p.email}?subject=${encodeURIComponent('Convite para o Roadcase')}&body=${encodeURIComponent(`Olá ${p.name||''},\n\nFoste convidado(a) para o Roadcase. Cria a conta com este email (${p.email}) em:\n${u}\n`)}`}}
-  catch(e){toast('Não foi possível reenviar o convite')}}
+    if(p&&p.email)inviteSheet(p)}
+  catch(e){toast('Não foi possível preparar o convite')}}
 async function deleteBandAll(id){
   const b=bandOf(id);const ps=docPaths(b?.riders);
   const shows=await q(sb.from('shows').select('data').eq('band_id',id));
