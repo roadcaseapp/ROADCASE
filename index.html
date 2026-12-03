@@ -1320,7 +1320,7 @@ function vLogin(){
   <form id="authf" class="authf">
     ${ag?`<label>Nome da agência / produtora<input name="agency" type="text" autocomplete="organization" required></label>`:''}
     ${np?'':`<label>Email<input name="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="off"></label>`}
-    ${rec?'':`<label>Password<input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" minlength="6" required></label>`}
+    ${rec?'':`<label>Password<input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
     <button class="pri" type="submit">${np?'Guardar password':rec?'Enviar link':ag?'Criar agência':up?'Criar conta':'Entrar'}</button>
     <p class="authmsg" id="authMsg" role="status"></p>
   </form>
