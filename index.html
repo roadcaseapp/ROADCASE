@@ -1855,6 +1855,14 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   const cfg=window.ROADCASE_CONFIG||{};
   if(!window.supabase||!cfg.SUPABASE_URL||/COLA_AQUI/.test(cfg.SUPABASE_URL)){
     $('#app').innerHTML=`<div class="empty"><h2>Falta configurar</h2><p class="note">Abre o ficheiro <b>config.js</b> e cola o Project URL e a chave anon do teu projeto Supabase (passo 3 do guia).</p></div>`;hideSplash();return}
+  /* Link de confirmação do email: mostra só o aviso e não inicia sessão no browser */
+  const hp=new URLSearchParams(location.hash.slice(1)),ht=hp.get('type'),hErr=hp.get('error_code');
+  if((hp.get('access_token')&&(ht==='signup'||ht==='email_change'||ht==='invite'))||(hErr&&!hp.get('access_token'))){
+    history.replaceState(null,'',location.pathname+location.search);
+    $('#app').innerHTML=hErr
+      ?`<div class="empty"><h2>Link expirado</h2><p class="note">Este link já não é válido. Volta à app e pede um novo email de confirmação.</p></div>`
+      :`<div class="empty"><h2>Email confirmado!</h2><p class="note">Podes voltar à app e entrar com o teu email e palavra-passe.</p></div>`;
+    hideSplash();return}
   sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});db=sb;
   sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){authMode='newpass';S.me=null;route()}});
   const timer=setTimeout(()=>{S.stale=true;route();hideSplash()},12000);
