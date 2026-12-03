@@ -1,14 +1,24 @@
 // Roadcase — cache simples para abrir mais depressa e funcionar com rede fraca.
 // Páginas e configuração: tenta sempre a rede primeiro; usa a cópia guardada se não houver rede.
-const CACHE = 'roadcase-v13';
+const CACHE = 'roadcase-v14';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+// Peças externas necessárias para a app arrancar sem rede (iguais às do index.html).
+const CDN = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
+const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await c.addAll(SHELL);
+    for (const u of CDN) { try { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await c.put(u, r); } catch (_) {} }
+  }).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // dados do Supabase vão sempre à rede
-  e.respondWith(fetch(e.request).then(r => { if (r.ok && r.type === 'basic') { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })
-    .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+  if (e.request.method !== 'GET') return;
+  const own = u.origin === location.origin;
+  if (!own && !CDN_HOSTS.includes(u.hostname)) return; // dados do Supabase vão sempre à rede
+  e.respondWith(fetch(e.request).then(r => { if (r.ok && (r.type === 'basic' || r.type === 'cors')) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })
+    .catch(() => caches.match(e.request).then(r => r || (own ? caches.match('./index.html') : Response.error()))));
 });
 
 // Notificações push: mostra o aviso e abre a data certa ao tocar.

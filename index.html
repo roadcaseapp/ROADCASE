@@ -89,6 +89,7 @@ main{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .it.newrow{grid-template-columns:1fr;border-style:dashed;text-align:center;font-weight:700;color:var(--mute)}
 .pill{font-size:13px;font-weight:700;padding:4px 8px;border-radius:4px;background:var(--bg);white-space:nowrap}
 .pill.hot{background:var(--red);color:#fff}
+#offb{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#2a2c2f;color:#f4c36a;border-top:2px solid var(--red);text-align:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font:600 14px/1.3 Archivo,system-ui,sans-serif}
 #ptr{position:fixed;top:calc(60px + env(safe-area-inset-top));left:50%;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--panel);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:700;z-index:6;opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s}#ptr.go{border-color:var(--red);color:var(--red)}#ptr.spin{animation:ptrspin .8s linear infinite;font-size:0;border-top-color:var(--red)}@keyframes ptrspin{to{rotate:360deg}}@media(prefers-reduced-motion:reduce){#ptr.spin{animation:none;font-size:18px}#ptr.spin::before{content:'…'}}
 html,body{overscroll-behavior-y:contain}
 .mxk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.mxk div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.mxk b{display:block;font-size:22px;line-height:1.2}.mxk span{font-size:13px;color:var(--mute)}
@@ -387,17 +388,42 @@ const tourOf=id=>S.tours.find(t=>t._id===id);
 /* ---------- Dados (Supabase) ---------- */
 const q=async pr=>{const {data,error}=await pr;if(error)throw error;return data};
 const withId=r=>({...r,_id:r.id});
-async function loadBands(){let qb=sb.from('bands').select('*');if(S.filter&&S.filter!=='all')qb=qb.eq('agency_id',S.filter);S.bands=(await q(qb.order('name'))).map(withId);S.bandsOk=true}
+/* ---------- Modo offline (só leitura) ----------
+   Cada leitura bem-sucedida guarda uma cópia neste dispositivo; sem rede, a app usa a última cópia.
+   A cópia é apagada ao terminar sessão. */
+const OC_PRE='rc-oc:',OC_USER='rc-oc-user';
+const ocKey=k=>OC_PRE+((S.me&&S.me.id)||'')+':'+k;
+const ocPut=(k,v)=>{if(!S.me)return;try{localStorage.setItem(ocKey(k),JSON.stringify({t:Date.now(),v}))}catch(e){try{Object.keys(localStorage).filter(x=>x.startsWith(OC_PRE)&&!x.startsWith(OC_PRE+S.me.id+':')).forEach(x=>localStorage.removeItem(x))}catch(_){}}};
+const ocGet=k=>{try{const r=localStorage.getItem(ocKey(k));return r?JSON.parse(r):null}catch(e){return null}};
+const ocClear=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith(OC_PRE)||k===OC_USER).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const ocUser=()=>{try{const u=JSON.parse(localStorage.getItem(OC_USER)||'null');return u&&u.id?u:null}catch(e){return null}};
+const isNetErr=e=>!!e&&(/Failed to fetch|NetworkError|Load failed|network request failed|fetch failed/i.test(String(e.message||e))||e.name==='AuthRetryableFetchError');
+function offBar(){
+  let el=document.getElementById('offb');
+  if(!S.offAt){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='offb';el.setAttribute('role','status');document.body.appendChild(el)}
+  const d=new Date(S.offAt),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  el.textContent='Modo offline · só consulta · dados de '+h;
+}
+async function qc(key,mk){
+  try{const r=await q(mk());ocPut(key,r);if(S.offAt){S.offAt=0;offBar()}return r}
+  catch(e){
+    if(isNetErr(e)||!navigator.onLine){const c=ocGet(key);if(c){S.offAt=S.offAt?Math.min(S.offAt,c.t):c.t;offBar();return c.v}}
+    throw e}
+}
+const offErr=m=>navigator.onLine&&!S.offAt?m:'Sem ligação — esta página ainda não foi guardada para consulta offline';
+window.addEventListener('online',()=>{if(S.offAt)location.reload()});
+async function loadBands(){let qb=sb.from('bands').select('*');if(S.filter&&S.filter!=='all')qb=qb.eq('agency_id',S.filter);S.bands=(await qc('bands:'+(S.filter||'all'),()=>qb.order('name'))).map(withId);S.bandsOk=true}
 const agName=id=>(S.agencies.find(a=>a.id===id)||{}).name||'';
 const canEditAg=id=>{const a=S.agencies.find(x=>x.id===id);return !!a&&!!a._mem&&['admin','editor'].includes(a._mem.role)};
 const editableAgs=()=>S.agencies.filter(a=>canEditAg(a.id)).filter(a=>S.filter==='all'||a.id===S.filter);
 function subTours(b){
   if(S.tB===b)return;S.tB=b;S.tours=[];S.toursOk=false;
-  q(sb.from('tours').select('*').eq('band_id',b)).then(r=>{if(S.tB!==b)return;S.tours=r.map(withId);S.toursOk=true;refresh()}).catch(()=>{S.toursOk=true;refresh();toast('Erro ao ler tours')});
+  qc('tours:'+b,()=>sb.from('tours').select('*').eq('band_id',b)).then(r=>{if(S.tB!==b)return;S.tours=r.map(withId);S.toursOk=true;refresh()}).catch(()=>{S.toursOk=true;refresh();toast(offErr('Erro ao ler tours'))});
 }
 function subShows(b,t){
   const k=b+'/'+t;if(S.sKey===k)return;S.sKey=k;S.shows=[];S.showsOk=false;
-  q(sb.rpc('tour_shows',{p_tour:t})).then(r=>{if(S.sKey!==k)return;S.shows=r.map(x=>({...(x.data||{}),_id:x.id,_sections:x.sections}));S.showsOk=true;refresh()}).catch(()=>{S.showsOk=true;refresh();toast('Erro ao ler datas')});
+  qc('shows:'+t,()=>sb.rpc('tour_shows',{p_tour:t})).then(r=>{if(S.sKey!==k)return;S.shows=r.map(x=>({...(x.data||{}),_id:x.id,_sections:x.sections}));S.showsOk=true;refresh()}).catch(()=>{S.showsOk=true;refresh();toast(offErr('Erro ao ler datas'))});
 }
 function invalidate(){S.tB=null;S.sKey=null;S.nextAt=0;S.bandX=null;S.xP=null}
 /* Extras do artista: formações (todos), pessoas / entidades / estado dos convites (gestores) */
@@ -405,20 +431,23 @@ S.forms=[];S.people=[];S.fm=[];S.bils=[];S.pst={};S.bandX=null;S.xOk=false;S.xP=
 const formOf=id=>S.forms.find(f=>f.id===id);
 const peopleKind=b=>b&&b.kind==='show'?'cast':'musician';
 const newId=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+async function bxFetch(b,ed){
+  const forms=await qc('forms:'+b,()=>sb.from('formations').select('*').eq('band_id',b));
+  const fl=forms.slice().sort((x,y)=>((x.sort||0)-(y.sort||0))||(x.name||'').localeCompare(y.name||'','pt'));
+  let pp=[],fm=[],bl=[],st=[];
+  if(ed){
+    [pp,bl]=await Promise.all([qc('people:'+b,()=>sb.from('people').select('*').eq('band_id',b)),qc('bils:'+b,()=>sb.from('billing_entities').select('*').eq('band_id',b))]);
+    fm=(await Promise.all(fl.map(f=>qc('fm:'+f.id,()=>sb.from('formation_members').select('*').eq('formation_id',f.id))))).flat();
+    st=await qc('pst:'+b,()=>sb.rpc('people_status',{p_band:b})).catch(()=>[]);
+  }
+  return{fl,pp,fm,bl,st};
+}
 function ensureBandX(b){
   if(S.bandX===b&&S.xP)return S.xP;
   S.bandX=b;S.xOk=false;S.forms=[];S.people=[];S.fm=[];S.bils=[];S.pst={};
   const bd=bandOf(b),ed=!!bd&&canEditAg(bd.agency_id);
   const pr=(async()=>{
-    const forms=await q(sb.from('formations').select('*').eq('band_id',b));
-    if(S.bandX!==b)return;
-    const fl=forms.sort((x,y)=>((x.sort||0)-(y.sort||0))||(x.name||'').localeCompare(y.name||'','pt'));
-    let pp=[],fm=[],bl=[],st=[];
-    if(ed){
-      [pp,bl]=await Promise.all([q(sb.from('people').select('*').eq('band_id',b)),q(sb.from('billing_entities').select('*').eq('band_id',b))]);
-      fm=(await Promise.all(fl.map(f=>q(sb.from('formation_members').select('*').eq('formation_id',f.id))))).flat();
-      st=await q(sb.rpc('people_status',{p_band:b})).catch(()=>[]);
-    }
+    const {fl,pp,fm,bl,st}=await bxFetch(b,ed);
     if(S.bandX!==b)return;
     S.forms=fl;S.people=pp.sort((x,y)=>(x.sort||0)-(y.sort||0));S.fm=fm;S.bils=bl.sort((x,y)=>(x.sort||0)-(y.sort||0));S.pst=Object.fromEntries((st||[]).map(x=>[x.person_id,x.status]));S.xOk=true;
   })();
@@ -615,7 +644,7 @@ function modal(html,onSubmit,onDelete,onClick){
   f.addEventListener('submit',e=>{e.preventDefault();onSubmit(f)});
 }
 function closeModal(){$('#ovl').innerHTML='';route()}
-async function write(fn,ok){try{const r=await fn();if(r&&r.error)throw r.error;invalidate();await loadBands();closeModal();ok&&ok(r&&r.data)}catch(e){if(e&&(e.code==='42501'||/row-level security/i.test(e.message||''))){toast('Não tens permissão para editar');closeModal()}else if(e&&e.code==='23503')toast('Não dá: ainda há datas a usar isto. Muda primeiro a formação dessas datas.');else if(e&&e.code==='P0001')toast(e.message||'Não é possível');else toast('Erro ao guardar'+(e&&e.message?': '+e.message:''))}}
+async function write(fn,ok){if(S.offAt||!navigator.onLine){toast('Sem ligação — só consulta');return}try{const r=await fn();if(r&&r.error)throw r.error;invalidate();await loadBands();closeModal();ok&&ok(r&&r.data)}catch(e){if(e&&(e.code==='42501'||/row-level security/i.test(e.message||''))){toast('Não tens permissão para editar');closeModal()}else if(e&&e.code==='23503')toast('Não dá: ainda há datas a usar isto. Muda primeiro a formação dessas datas.');else if(e&&e.code==='P0001')toast(e.message||'Não é possível');else toast('Erro ao guardar'+(e&&e.message?': '+e.message:''))}}
 const val=(f,n)=>(f.elements[n]?.value||'').trim();
 
 async function editBand(b,kind){
@@ -871,11 +900,20 @@ function act(el){
 /* ---------- Próximos concertos ---------- */
 async function loadNext(){
   if(!S.ag||S.nextBusy)return;S.nextBusy=true;
-  try{const r=(await q(sb.rpc('upcoming_shows',{p_limit:20}))).filter(x=>S.filter==='all'||x.agency_id===S.filter);
+  try{const r0=await qc('next',()=>sb.rpc('upcoming_shows',{p_limit:20}));prefetchOffline(r0);const r=r0.filter(x=>S.filter==='all'||x.agency_id===S.filter);
     S.next=r.slice(0,editableAgs().length?3:5).map(x=>({b:{_id:x.band_id,kind:x.band_kind,name:x.band_name+(S.filter==='all'&&S.agencies.length>1?' · '+agName(x.agency_id):''),color:x.band_color},t:{_id:x.tour_id,name:x.tour_name},s:{...(x.data||{}),_id:x.id}}));S.nextAt=Date.now();
     if(!canWrite&&!autoOpened&&!location.hash&&S.next[0]){autoOpened=true;const {b,t,s}=S.next[0];location.hash=`s-${b._id}--${t._id}--${s._id}`;return}
     autoOpened=true;if(path.v==='bands')refresh();
   }catch(e){S.nextAt=Date.now()}finally{S.nextBusy=false}
+}
+let pfBusy=false;
+async function prefetchOffline(rows){
+  if(pfBusy||S.offAt||!navigator.onLine)return;pfBusy=true;
+  try{const seen=new Set();
+    for(const x of rows||[]){const k=x.band_id+'/'+x.tour_id;if(seen.has(k))continue;seen.add(k);
+      await Promise.all([qc('tours:'+x.band_id,()=>sb.from('tours').select('*').eq('band_id',x.band_id)),qc('shows:'+x.tour_id,()=>sb.rpc('tour_shows',{p_tour:x.tour_id})),bxFetch(x.band_id,canEditAg(x.agency_id))]).catch(()=>{});
+      if(S.offAt)break}
+  }finally{pfBusy=false}
 }
 /* ---------- CheckList pessoal ---------- */
 S.cks={};S.ckTpl=null;
@@ -934,7 +972,7 @@ async function deleteAccountFlow(){
     if(t.dataset.d==='close'){closeMenu();return}
     if(t.dataset.d==='go'){t.disabled=true;t.textContent='A apagar…';
       try{for(const a of gone){const top=await sb.storage.from('files').list(a.id,{limit:1000});for(const f of (top.data||[])){if(f.id){await sb.storage.from('files').remove([a.id+'/'+f.name]).catch(()=>{});continue}const sub=await sb.storage.from('files').list(a.id+'/'+f.name,{limit:1000});if(sub.data&&sub.data.length)await sb.storage.from('files').remove(sub.data.map(x=>a.id+'/'+f.name+'/'+x.name)).catch(()=>{})}}
-        await q(sb.rpc('delete_my_account'));await sb.auth.signOut().catch(()=>{});
+        await q(sb.rpc('delete_my_account'));await sb.auth.signOut().catch(()=>{});ocClear();S.offAt=0;offBar();
         authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;$('#ovl').innerHTML='';location.hash='';route();toast('Conta apagada')}
       catch(err){body.innerHTML=`<p class="warn">${esc((err&&err.message)||'Erro ao apagar a conta')}</p><button type="button" class="mi" data-d="close">Fechar</button>`}}});
 }
@@ -1072,6 +1110,7 @@ function docTarget(scope){
 }
 function openPicker(target){upTarget=target;const fi=$('#fileIn');const x=target.endsWith(':+extra');fi.multiple=x;fi.accept=x?'':'application/pdf,image/png,image/jpeg,image/webp';fi.value='';fi.click()}
 async function openFile(p){
+  if(S.offAt||!navigator.onLine){toast('Sem ligação — os ficheiros não estão disponíveis offline');return}
   const w=window.open('','_blank');
   try{const {data,error}=await sb.storage.from('files').createSignedUrl(p,3600);if(error)throw error;
     if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
@@ -1087,6 +1126,7 @@ async function saveTarget(tg,slot,meta){
 }
 $('#fileIn').addEventListener('change',async e=>{
   const files=[...e.target.files];if(!files.length||!upTarget)return;
+  if(S.offAt||!navigator.onLine){toast('Sem ligação — só consulta');return}
   const [scope,slot]=upTarget.split(':');const tg=docTarget(scope);if(!tg)return;const extra=slot==='+extra';
   const bidUp=tg.ed?ED.bid:tg.form?tg.form.band_id:path.b;
   if(!bidUp){toast('Não foi possível identificar o artista');return}
@@ -1359,7 +1399,8 @@ function vNoAgency(){
 }
 async function loadAgencies(){
   try{await sb.rpc('claim_invites')}catch(_){}
-  const [ags,mems]=await Promise.all([q(sb.from('agencies').select('*').order('name')),q(sb.from('members').select('*').eq('user_id',S.me.id))]);
+  try{localStorage.setItem(OC_USER,JSON.stringify({id:S.me.id,email:S.me.email}))}catch(_){}
+  const [ags,mems]=await Promise.all([qc('ags',()=>sb.from('agencies').select('*').order('name')),qc('mems',()=>sb.from('members').select('*').eq('user_id',S.me.id))]);
   S.agencies=ags.map(a=>({...a,_mem:mems.find(m=>m.agency_id===a.id)}));
   let f=null,c=null;try{f=localStorage.getItem('rc-filter');c=localStorage.getItem('rc-agency')}catch(e){}
   if(f!=='all'&&!S.agencies.some(a=>a.id===f))f=S.agencies.length>1?'all':(S.agencies[0]||{}).id||null;
@@ -1429,7 +1470,7 @@ function acctMenu(){
     if(m==='imp'){$('#ovl').innerHTML='';const fi=document.createElement('input');fi.type='file';fi.accept='application/json,.json';fi.onchange=()=>fi.files[0]&&importBackup(fi.files[0]);fi.click()}
     if(m==='exp'){$('#ovl').innerHTML='';exportBackup()}
     if(m==='delacc'){deleteAccountFlow();return}
-    if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
+    if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();ocClear();S.offAt=0;offBar();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
   });
 }
 const canCreateAg=()=>!S.agencies.length||S.agencies.some(a=>a._mem&&a._mem.role==='admin');
@@ -1802,8 +1843,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});db=sb;
   sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){authMode='newpass';S.me=null;route()}});
   const timer=setTimeout(()=>{S.stale=true;route();hideSplash()},12000);
-  try{const {data}=await sb.auth.getSession();
-    if(data.session&&authMode!=='newpass'){S.me=data.session.user;pushSync();await loadAgencies()}else route();}
+  try{const {data,error:gerr}=await sb.auth.getSession();
+    if(data.session&&authMode!=='newpass'){S.me=data.session.user;pushSync();await loadAgencies()}
+    else if(!data.session&&authMode!=='newpass'&&(!navigator.onLine||isNetErr(gerr))&&ocUser()){S.me=ocUser();await loadAgencies()}
+    else route();}
   catch(e){route();toast('Sem ligação ao servidor')}
   clearTimeout(timer);hideSplash();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ag&&!$('#ovl').innerHTML){invalidate();loadBands().then(refresh).catch(()=>{})}});
