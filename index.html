@@ -1472,6 +1472,20 @@ async function afterLogin(){
       if(canCreateAg()){const id=await q(sb.rpc('create_agency',{p_name:pend}));await loadAgencies();await setAgency(id);toast('Agência criada — já podes convidar a equipa')}}
   }catch(e){toast('Erro ao ler as agências');route()}
 }
+function dataMenu(){
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Dados">
+    <div class="mhead"><div><b>Dados</b><span class="k">${esc(agName(S.ag))}</span></div></div>
+    <button type="button" class="mi" data-d="imp">Importar dados</button>
+    <button type="button" class="mi" data-d="exp">Exportar dados</button>
+    <button type="button" class="mi" data-d="back">Voltar</button></div></div>`;
+  const ov=$('#ovl .ov');
+  ov.addEventListener('click',e=>{if(e.target===ov){closeMenu();return}
+    const t=e.target.closest('[data-d]');if(!t)return;const d=t.dataset.d;
+    if(d==='back')acctMenu();
+    if(d==='imp'){$('#ovl').innerHTML='';const fi=document.createElement('input');fi.type='file';fi.accept='application/json,.json';fi.onchange=()=>fi.files[0]&&importBackup(fi.files[0]);fi.click()}
+    if(d==='exp'){$('#ovl').innerHTML='';exportBackup()}});
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+}
 function acctMenu(){
   const multi=S.agencies.length>1;
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Conta">
@@ -1481,7 +1495,7 @@ function acctMenu(){
     ${installEvt?'<button type="button" class="mi" data-m="install">Instalar a app neste dispositivo</button>':''}
     ${S.pushSt==='on'?'<button type="button" class="mi" data-m="pushoff">Desativar notificações neste dispositivo</button>':S.pushSt==='off'?'<button type="button" class="mi" data-m="pushon">Ativar notificações neste dispositivo</button>':S.pushSt==='ios-install'?'<p class="note" style="margin:6px 14px">Para receber notificações no iPhone: instala primeiro a app (Partilhar → Adicionar ao ecrã principal) e abre-a pelo ícone.</p>':S.pushSt==='denied'?'<p class="note" style="margin:6px 14px">As notificações estão bloqueadas neste browser. Para as usar, permite-as nas definições do site.</p>':''}
     ${/iPhone|iPad/i.test(navigator.userAgent)&&!navigator.standalone?'<p class="note" style="margin:6px 14px">No iPhone: Partilhar → "Adicionar ao ecrã principal" para ter o ícone.</p>':''}
-    ${canWrite?`<button type="button" class="mi" data-m="imp">Importar dados para ${esc(agName(S.ag))}</button><button type="button" class="mi" data-m="exp">Exportar dados de ${esc(agName(S.ag))}</button>`:''}
+    ${canWrite?'<button type="button" class="mi" data-m="dados">Dados</button>':''}
     ${canCreateAg()?'<button type="button" class="mi" data-m="newag">Criar nova agência</button>':''}
     <button type="button" class="mi" data-m="out">Terminar sessão</button>
     <button type="button" class="mi danger" data-m="delacc">Apagar conta</button>
@@ -1496,8 +1510,7 @@ function acctMenu(){
     if(m==='pushon'){$('#ovl').innerHTML='';await enablePush()}
     if(m==='pushoff'){$('#ovl').innerHTML='';await disablePush()}
     if(m==='newag'){$('#ovl').innerHTML='';newAgency()}
-    if(m==='imp'){$('#ovl').innerHTML='';const fi=document.createElement('input');fi.type='file';fi.accept='application/json,.json';fi.onchange=()=>fi.files[0]&&importBackup(fi.files[0]);fi.click()}
-    if(m==='exp'){$('#ovl').innerHTML='';exportBackup()}
+    if(m==='dados')dataMenu();
     if(m==='delacc'){deleteAccountFlow();return}
     if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();ocClear();S.offAt=0;offBar();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
   });
