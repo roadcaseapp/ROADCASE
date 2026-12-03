@@ -90,7 +90,7 @@ main{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .pill{font-size:13px;font-weight:700;padding:4px 8px;border-radius:4px;background:var(--bg);white-space:nowrap}
 .pill.hot{background:var(--red);color:#fff}
 #offb{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#2a2c2f;color:#f4c36a;border-top:2px solid var(--red);text-align:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font:600 14px/1.3 Archivo,system-ui,sans-serif}
-.pwrap{position:relative;display:block}.pwrap input{width:100%;padding-right:68px}.pwtog{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:14px;cursor:pointer}.pwtog:hover{background:var(--bg)}
+.pwrap{position:relative;display:block}.pwrap input{width:100%;padding-right:48px}.pwtog{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:14px;cursor:pointer}.pwtog:hover{background:var(--bg)}
 [aria-label=Conta] .mhead b{font:500 21px/1.2 Archivo,system-ui,sans-serif}[aria-label=Conta] .mi{font-weight:400}[aria-label=Conta] .mhead .k{font-weight:400}
 #ptr{position:fixed;top:calc(60px + env(safe-area-inset-top));left:50%;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--panel);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:700;z-index:6;opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s}#ptr.go{border-color:var(--red);color:var(--red)}#ptr.spin{animation:ptrspin .8s linear infinite;font-size:0;border-top-color:var(--red)}@keyframes ptrspin{to{rotate:360deg}}@media(prefers-reduced-motion:reduce){#ptr.spin{animation:none;font-size:18px}#ptr.spin::before{content:'…'}}
 html,body{overscroll-behavior-y:contain}
@@ -415,10 +415,11 @@ async function qc(key,mk){
 const offErr=m=>navigator.onLine&&!S.offAt?m:'Sem ligação — esta página ainda não foi guardada para consulta offline';
 window.addEventListener('online',()=>{if(S.offAt)location.reload()});
 let pwT=null;
+const EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pw]');if(!b)return;e.preventDefault();
   const i=b.parentElement.querySelector('input');const show=i.type==='password';
-  i.type=show?'text':'password';b.textContent=show?'Ocultar':'Ver';b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Esconder a password':'Mostrar a password');
-  clearTimeout(pwT);if(show)pwT=setTimeout(()=>{if(b.isConnected){i.type='password';b.textContent='Ver';b.setAttribute('aria-pressed',false);b.setAttribute('aria-label','Mostrar a password')}},8000)});
+  i.type=show?'text':'password';b.innerHTML=show?EYEOFF:EYE;b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Esconder a password':'Mostrar a password');
+  clearTimeout(pwT);if(show)pwT=setTimeout(()=>{if(b.isConnected){i.type='password';b.innerHTML=EYE;b.setAttribute('aria-pressed',false);b.setAttribute('aria-label','Mostrar a password')}},8000)});
 async function loadBands(){let qb=sb.from('bands').select('*');if(S.filter&&S.filter!=='all')qb=qb.eq('agency_id',S.filter);S.bands=(await qc('bands:'+(S.filter||'all'),()=>qb.order('name'))).map(withId);S.bandsOk=true}
 const agName=id=>(S.agencies.find(a=>a.id===id)||{}).name||'';
 const canEditAg=id=>{const a=S.agencies.find(x=>x.id===id);return !!a&&!!a._mem&&['admin','editor'].includes(a._mem.role)};
@@ -1377,7 +1378,7 @@ function vLogin(){
   <form id="authf" class="authf">
     ${ag?`<label>Nome da agência / produtora<input name="agency" type="text" autocomplete="organization" required></label>`:''}
     ${np?'':`<label>Email<input name="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="off"></label>`}
-    ${rec?'':`<label>Password<span class="pwrap"><input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required><button type="button" class="pwtog" data-pw aria-pressed="false" aria-label="Mostrar a password">Ver</button></span></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
+    ${rec?'':`<label>Password<span class="pwrap"><input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required><button type="button" class="pwtog" data-pw aria-pressed="false" aria-label="Mostrar a password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
     <button class="pri" type="submit">${np?'Guardar password':rec?'Enviar link':ag?'Criar agência':up?'Criar conta':'Entrar'}</button>
     <p class="authmsg" id="authMsg" role="status"></p>
   </form>
