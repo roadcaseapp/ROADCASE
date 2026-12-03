@@ -685,7 +685,8 @@ async function editForm(fm){
       if(fm)await q(sb.from('formations').update({name}).eq('id',id));else id=(await q(sb.from('formations').insert({band_id:bid,agency_id:band.agency_id,name,sort:S.forms.length}).select().single())).id;
       await q(sb.from('formation_members').delete().eq('formation_id',id));
       if(ids.length)await q(sb.from('formation_members').insert(ids.map(pid=>({formation_id:id,person_id:pid}))));
-      return{data:{id}}},()=>{toast('Formação guardada')})},
+      return{data:{id}}},()=>{toast('Formação guardada');
+      if(fm){const was=[...sel].sort().join(),now=[...ids].sort().join();if(was!==now)offerNotify([{formation_id:fm.id,title:(bandOf(bid)||{}).name||'Roadcase',body:`Equipa da formação ${name} atualizada`,url:'#b-'+bid,tag:'form-'+fm.id}])}})},
   fm?()=>write(()=>sb.from('formations').delete().eq('id',fm.id),()=>toast('Formação apagada')):null,
   (t,f)=>{if(t.dataset.up){openPicker(t.dataset.up);return true}if(t.dataset.rm){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Confirmar';return true}removeDoc(t.dataset.rm);return true}});
 }
@@ -757,6 +758,7 @@ function goStep(f,i){i=Math.max(0,Math.min(STEPS.length-1,i));f.dataset.step=i;
   f.querySelector('[data-nav="-1"]').disabled=i===0;const nx=f.querySelector('[data-nav="1"]');nx.hidden=i===STEPS.length-1;
   f.querySelector(`[data-step="${i}"]`)?.scrollIntoView({block:'nearest',inline:'center'});f.closest('.ov').scrollTop=0}
 async function editShow(s,isNew){
+  const old0=(!isNew&&s)?JSON.parse(JSON.stringify(s)):null;
   const {b:bid,t:tid}=path;const band=bandOf(bid);
   try{await ensureBandX(bid)}catch(e){toast('Não foi possível ler as formações');return}
   if(!S.forms.length){toast('Este artista ainda não tem formações');return}
@@ -816,9 +818,12 @@ async function editShow(s,isNew){
     const dels=ED.del.slice();delete o.updatedAt;
     const row={tour_id:tid,band_id:bid,agency_id:S.ag,formation_id:f.elements.formation.value,billing_entity_id:billId||null,data:o};
     write(()=>isNew?sb.from('shows').insert(row).select('id').single():sb.from('shows').update(row).eq('id',s._id).select('id').single(),
-      r=>{if(dels.length)sb.storage.from('files').remove(dels).catch(()=>{});location.hash=`s-${bid}--${tid}--${r?r.id:s._id}`;toast('Guardado')});
+      r=>{if(dels.length)sb.storage.from('files').remove(dels).catch(()=>{});const sid=r?r.id:s._id;location.hash=`s-${bid}--${tid}--${sid}`;toast('Guardado');
+        const nw={...o,formation_id:row.formation_id};
+        if(isNew)offerNotify(nfShowMsgs(bid,tid,sid,nw,[],true));
+        else{const labels=showDiff(old0,o);if(old0&&old0.formation_id!==row.formation_id)labels.push('formação');if(labels.length)offerNotify(nfShowMsgs(bid,tid,sid,nw,labels,false,old0&&old0.formation_id))}});
   },
-  isNew?null:()=>write(()=>sb.from('shows').delete().eq('id',s._id),()=>{const ps=docPaths(s.docs);if(ps.length)sb.storage.from('files').remove(ps).catch(()=>{});location.hash=`t-${bid}--${tid}`;toast('Data apagada')}),
+  isNew?null:()=>write(()=>sb.from('shows').delete().eq('id',s._id),()=>{const ps=docPaths(s.docs);if(ps.length)sb.storage.from('files').remove(ps).catch(()=>{});location.hash=`t-${bid}--${tid}`;toast('Data apagada');if(s.formation_id){const bn=(bandOf(bid)||{}).name||'Roadcase';offerNotify([{formation_id:s.formation_id,title:bn,body:`${nfWhen(s)} — data removida`,url:`#t-${bid}--${tid}`,tag:'show-'+s._id+'-del'}])}}),
   (t,f)=>{
     if(t.dataset.step!=null){goStep(f,+t.dataset.step);return true}
     if(t.dataset.nav){goStep(f,(+f.dataset.step||0)+(+t.dataset.nav));return true}
@@ -1077,6 +1082,7 @@ async function saveTarget(tg,slot,meta){
   if(tg.band){const riders={...(tg.band.riders||{}),[slot]:meta};await q(sb.from('bands').update({riders}).eq('id',tg.band._id));}
   else if(tg.show){const d=stripShow(tg.show);d.docs={...(d.docs||{}),[slot]:meta};await q(sb.from('shows').update({data:d}).eq('id',tg.show._id));}
   invalidate();await loadBands();refresh();
+  if(tg.show&&tg.show.formation_id&&canWrite){const sh=tg.show;offerNotify([{formation_id:sh.formation_id,title:(bandOf(path.b)||{}).name||'Roadcase',body:`${nfWhen(sh)} — riders e ficheiros atualizados`,url:`#s-${path.b}--${path.t}--${sh._id}`,tag:'show-'+sh._id+'-docs'}])}
 }
 $('#fileIn').addEventListener('change',async e=>{
   const files=[...e.target.files];if(!files.length||!upTarget)return;
@@ -1385,6 +1391,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-agf]');if(
 async function afterLogin(){
   const {data}=await sb.auth.getUser();S.me=data.user||null;if(S.me)authMode='in';
   if(!S.me){route();return}
+  pushSync();
   try{await loadAgencies();
     let pend=null;try{pend=localStorage.getItem('rc-new-agency')}catch(_){}
     if(pend){try{localStorage.removeItem('rc-new-agency')}catch(_){}
@@ -1398,6 +1405,7 @@ function acctMenu(){
     ${multi?`<p class="sub" style="margin:4px 14px">Mostrar</p><button type="button" class="mi" data-m="ag" data-id="all">Todas as agências${S.filter==='all'?' ✓':''}</button>${S.agencies.map(a=>`<button type="button" class="mi" data-m="ag" data-id="${esc(a.id)}">${esc(a.name)} <span class="k">· ${roleName(a._mem?.role)}</span>${S.filter===a.id?' ✓':''}</button>`).join('')}<p class="sub" style="margin:10px 14px 4px">Equipa</p>`:''}
     ${S.agencies.map(a=>`<button type="button" class="mi" data-m="team" data-id="${esc(a.id)}">${a._mem?.role==='admin'?'Equipa e convites':'Equipa'}${multi?' · '+esc(a.name):''}</button>`).join('')}
     ${installEvt?'<button type="button" class="mi" data-m="install">Instalar a app neste dispositivo</button>':''}
+    ${S.pushSt==='on'?'<button type="button" class="mi" data-m="pushoff">Desativar notificações neste dispositivo</button>':S.pushSt==='off'?'<button type="button" class="mi" data-m="pushon">Ativar notificações neste dispositivo</button>':S.pushSt==='ios-install'?'<p class="note" style="margin:6px 14px">Para receber notificações no iPhone: instala primeiro a app (Partilhar → Adicionar ao ecrã principal) e abre-a pelo ícone.</p>':S.pushSt==='denied'?'<p class="note" style="margin:6px 14px">As notificações estão bloqueadas neste browser. Para as usar, permite-as nas definições do site.</p>':''}
     ${/iPhone|iPad/i.test(navigator.userAgent)&&!navigator.standalone?'<p class="note" style="margin:6px 14px">No iPhone: Partilhar → "Adicionar ao ecrã principal" para ter o ícone.</p>':''}
     ${canWrite?`<button type="button" class="mi" data-m="imp">Importar dados para ${esc(agName(S.ag))}</button><button type="button" class="mi" data-m="exp">Exportar dados de ${esc(agName(S.ag))}</button>`:''}
     ${canCreateAg()?'<button type="button" class="mi" data-m="newag">Criar nova agência</button>':''}
@@ -1411,11 +1419,13 @@ function acctMenu(){
     if(m==='ag'){$('#ovl').innerHTML='';await setAgency(t.dataset.id)}
     if(m==='team'){$('#ovl').innerHTML='';applyCtx(t.dataset.id);S.teamOk=false;location.hash='equipa';route()}
     if(m==='install'){$('#ovl').innerHTML='';doInstall()}
+    if(m==='pushon'){$('#ovl').innerHTML='';await enablePush()}
+    if(m==='pushoff'){$('#ovl').innerHTML='';await disablePush()}
     if(m==='newag'){$('#ovl').innerHTML='';newAgency()}
     if(m==='imp'){$('#ovl').innerHTML='';const fi=document.createElement('input');fi.type='file';fi.accept='application/json,.json';fi.onchange=()=>fi.files[0]&&importBackup(fi.files[0]);fi.click()}
     if(m==='exp'){$('#ovl').innerHTML='';exportBackup()}
     if(m==='delacc'){deleteAccountFlow();return}
-    if(m==='out'){$('#ovl').innerHTML='';await sb.auth.signOut();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
+    if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
   });
 }
 const canCreateAg=()=>!S.agencies.length||S.agencies.some(a=>a._mem&&a._mem.role==='admin');
@@ -1701,6 +1711,67 @@ document.addEventListener('click',e=>{
     (async()=>{try{const r=await sb.from('merch_moves').delete().eq('id',id);if(r.error)throw r.error;await ensureMerch(bid,true);refresh();toast('Movimento apagado')}catch(_){toast('Erro ao apagar')}})()}
 });
 
+/* ---------- Notificações push ---------- */
+const PUSH_KEY='BE-URmOI8aAOaKNlbRlr9KLiCjAmTGaD3RkjHY94LcvS1tYn4YT38Vf2C3sHQyacuyfVMwHTJFVN9hsyoSRFRLE';
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function pushState(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return isIOS()&&!isStandalone()?'ios-install':'unsupported';
+  if(Notification.permission==='denied')return'denied';
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();return sub&&Notification.permission==='granted'?'on':'off'}catch(_){return'off'}
+}
+async function pushRefresh(){try{S.pushSt=await pushState()}catch(_){S.pushSt='unsupported'}}
+async function pushSave(sub){const j=sub.toJSON();await q(sb.rpc('save_push_subscription',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent}))}
+async function enablePush(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Notificações não permitidas neste dispositivo');await pushRefresh();return}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_KEY)});
+    await pushSave(sub);await pushRefresh();toast('Notificações ativadas neste dispositivo')
+  }catch(e){await pushRefresh();toast('Não foi possível ativar as notificações')}
+}
+async function disablePush(){
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){try{await q(sb.rpc('remove_push_subscription',{p_endpoint:sub.endpoint}))}catch(_){}await sub.unsubscribe()}
+    await pushRefresh();toast('Notificações desativadas neste dispositivo')}
+  catch(e){toast('Não foi possível desativar')}
+}
+/* ao entrar, se este dispositivo já tem notificações, passa para a conta atual */
+async function pushSync(){try{if(await pushState()==='on'){const reg=await navigator.serviceWorker.getRegistration();const sub=await reg.pushManager.getSubscription();if(sub)await pushSave(sub)}await pushRefresh()}catch(_){}}
+
+/* aviso "Notificar a equipa?" depois de uma alteração feita por admin/gestor */
+let NF=null;
+const NFIELDS=[['data e evento',['date','event','city','artist']],['horário',['times','schedule','showTime','durMin','travel']],['local e logística',['venue','address','maps','parking','places']],['contactos',['contacts','musicians']],['necessidades técnicas',['needs','stage','vendors']],['riders e ficheiros',['docs']],['notas',['notes']]];
+const nfNorm=v=>{if(v==null||v==='')return'null';if(Array.isArray(v)&&!v.length)return'null';if(typeof v==='object'&&!Array.isArray(v)){const k=Object.keys(v).filter(x=>v[x]!==''&&v[x]!=null&&!(Array.isArray(v[x])&&!v[x].length));if(!k.length)return'null'}return JSON.stringify(v,(k,x)=>k==='at'?undefined:x)};
+const showDiff=(a,b)=>NFIELDS.filter(([,ks])=>ks.some(k=>nfNorm(a&&a[k])!==nfNorm(b&&b[k]))).map(x=>x[0]);
+const nfWhen=s=>{const d=day(s.date);return `${s.event||'Data'}${d?' · '+d.getDate()+' '+MESES[d.getMonth()]:''}`};
+function offerNotify(msgs,hint){
+  msgs=(msgs||[]).filter(m=>m&&m.formation_id);if(!msgs.length)return;
+  NF=msgs;const fn=[...new Set(msgs.map(m=>(S.forms.find(f=>f.id===m.formation_id)||{}).name).filter(Boolean))];
+  $('#ovl').innerHTML=`<div class="ov sheetov" data-nfbg><div class="sheet msheet" role="dialog" aria-label="Notificar a equipa">
+    <div class="mhead"><div><b>Notificar a equipa?</b><span class="k">${esc(fn.length?fn.join(' · '):(hint||''))}</span></div></div>
+    <p class="note" style="margin:6px 14px"><b>${esc(msgs[0].title)}</b><br>${esc(msgs[0].body)}</p>
+    <p class="note" style="margin:0 14px 6px">Recebem as pessoas dessa formação que tenham ativado as notificações. Tu não recebes.</p>
+    <div id="mbody"><button type="button" class="mi pri" data-nf="send">Notificar</button><button type="button" class="mi" data-nf="no">Agora não</button></div></div></div>`;
+  $('#ovl [data-nf=send]').focus();
+}
+document.addEventListener('click',async e=>{
+  const bg=e.target.closest('[data-nfbg]');if(bg&&e.target===bg){closeMenu();return}
+  const b=e.target.closest('[data-nf]');if(!b)return;
+  if(b.dataset.nf==='no'){closeMenu();return}
+  if(b.dataset.nf==='send'&&NF){const msgs=NF;NF=null;b.disabled=true;b.textContent='A enviar…';
+    try{const r=await sb.functions.invoke('notify',{body:{messages:msgs}});if(r.error)throw r.error;const n=(r.data&&r.data.sent)||0;
+      closeMenu();toast(n?`Notificação enviada a ${n} ${n===1?'dispositivo':'dispositivos'}`:'Ninguém dessa formação tem notificações ativas')}
+    catch(err){closeMenu();toast('Não foi possível enviar a notificação')}}
+});
+function nfShowMsgs(bid,tid,sid,s,labels,isNew,oldFid){
+  const band=bandOf(bid),title=(band&&band.name)||'Roadcase',url=`#s-${bid}--${tid}--${sid}`,tag='show-'+sid;
+  const out=[{formation_id:s.formation_id,title,body:isNew?`Nova data: ${nfWhen(s)}`:`${nfWhen(s)} — alterado: ${labels.join(', ')}`,url,tag}];
+  if(!isNew&&oldFid&&oldFid!==s.formation_id)out.push({formation_id:oldFid,title,body:`${nfWhen(s)} — já não é da tua formação`,url:`#t-${bid}--${tid}`,tag:'show-'+sid+'-out'});
+  return out;
+}
 /* ---------- Instalar (PWA) ---------- */
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(canWrite&&!/Mobi/i.test(navigator.userAgent))$('#inst').hidden=false});
@@ -1728,7 +1799,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){authMode='newpass';S.me=null;route()}});
   const timer=setTimeout(()=>{S.stale=true;route();hideSplash()},12000);
   try{const {data}=await sb.auth.getSession();
-    if(data.session&&authMode!=='newpass'){S.me=data.session.user;await loadAgencies()}else route();}
+    if(data.session&&authMode!=='newpass'){S.me=data.session.user;pushSync();await loadAgencies()}else route();}
   catch(e){route();toast('Sem ligação ao servidor')}
   clearTimeout(timer);hideSplash();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ag&&!$('#ovl').innerHTML){invalidate();loadBands().then(refresh).catch(()=>{})}});
