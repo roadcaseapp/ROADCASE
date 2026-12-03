@@ -501,7 +501,7 @@ function vTour(bid,tid){
   ${!S.showsOk?loading('A carregar datas…'):`<p class="sect">Próximas · ${up.length}</p><ul class="list">${up.map(item).join('')}${add}</ul>${past.length?`<p class="sect">Já feitas · ${past.length}</p><ul class="list">${past.map(item).join('')}</ul>`:''}`}`;
 }
 function rowsHtml(list,fn){return list&&list.length?`<ul class="rows">${list.map(fn).join('')}</ul>`:'<p class="note">Nada registado.</p>'}
-const okPath=d=>!!(d&&typeof d.path==='string'&&/^[0-9a-f-]{36}\/[^\/]+$/.test(d.path));
+const okPath=d=>!!(d&&typeof d.path==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[^\/]+$/.test(d.path));
 const fmtSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
 function docBox(scope,map,slots,edit){
   const ex=Array.isArray(map&&map.extra)?map.extra.filter(okPath):[];const ed=edit&&assets&&canWrite;
@@ -766,7 +766,7 @@ async function editShow(s,isNew){
   const fid0=(s&&S.forms.some(x=>x.id===s.formation_id)&&s.formation_id)||S.forms[0].id,fp0=formPeople(fid0);
   s=s?JSON.parse(JSON.stringify(s)):{artist:band?.name,contacts:[...fp0.tech,{role:'Contacto Local'},{role:'Técnico no Local'}],musicians:fp0.mus};
   s.formation_id=fid0;['contacts','musicians'].forEach(k=>(s[k]||[]).forEach(c=>{delete c.id}));
-  ED.docs=JSON.parse(JSON.stringify(s.docs||{}));ED.del=[];ED.needs=JSON.parse(JSON.stringify(needState(s)));
+  ED.bid=bid;ED.docs=JSON.parse(JSON.stringify(s.docs||{}));ED.del=[];ED.needs=JSON.parse(JSON.stringify(needState(s)));
   const {T,extras}=legacyTimes(s),durMin=s.durMin||parseInt(s.duration)||'';
   const pl=k=>{const lab=PLACES.find(p=>p[0]===k)[1];return(s.places||[]).find(p=>(p.kind||'').toLowerCase().startsWith(lab.toLowerCase().slice(0,4)))||{}};
   const otherPlaces=(s.places||[]).filter(p=>!PLACES.some(([,lab])=>(p.kind||'').toLowerCase().startsWith(lab.toLowerCase().slice(0,4))));
@@ -933,7 +933,7 @@ async function deleteAccountFlow(){
   body.addEventListener('click',async e=>{const t=e.target.closest('[data-d]');if(!t)return;
     if(t.dataset.d==='close'){closeMenu();return}
     if(t.dataset.d==='go'){t.disabled=true;t.textContent='A apagar…';
-      try{for(const a of gone){const fs=await sb.storage.from('files').list(a.id,{limit:1000});if(fs.data&&fs.data.length)await sb.storage.from('files').remove(fs.data.map(f=>a.id+'/'+f.name)).catch(()=>{})}
+      try{for(const a of gone){const top=await sb.storage.from('files').list(a.id,{limit:1000});for(const f of (top.data||[])){if(f.id){await sb.storage.from('files').remove([a.id+'/'+f.name]).catch(()=>{});continue}const sub=await sb.storage.from('files').list(a.id+'/'+f.name,{limit:1000});if(sub.data&&sub.data.length)await sb.storage.from('files').remove(sub.data.map(x=>a.id+'/'+f.name+'/'+x.name)).catch(()=>{})}}
         await q(sb.rpc('delete_my_account'));await sb.auth.signOut().catch(()=>{});
         authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;$('#ovl').innerHTML='';location.hash='';route();toast('Conta apagada')}
       catch(err){body.innerHTML=`<p class="warn">${esc((err&&err.message)||'Erro ao apagar a conta')}</p><button type="button" class="mi" data-d="close">Fechar</button>`}}});
@@ -1088,12 +1088,14 @@ async function saveTarget(tg,slot,meta){
 $('#fileIn').addEventListener('change',async e=>{
   const files=[...e.target.files];if(!files.length||!upTarget)return;
   const [scope,slot]=upTarget.split(':');const tg=docTarget(scope);if(!tg)return;const extra=slot==='+extra';
+  const bidUp=tg.ed?ED.bid:tg.form?tg.form.band_id:path.b;
+  if(!bidUp){toast('Não foi possível identificar o artista');return}
   const up=async file=>{
     if(file.size>50*1048576)throw new Error(file.name+': acima de 50 MB');
     const ext=(file.name.split('.').pop()||'').toLowerCase();
     const type=file.type||({pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'})[ext]||'application/octet-stream';
     const safe=file.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80);
-    const pth=`${S.ag}/${(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))}-${safe}`;
+    const pth=`${S.ag}/${bidUp}/${(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))}-${safe}`;
     const {error}=await sb.storage.from('files').upload(pth,file,{contentType:type,upsert:false});if(error)throw error;
     return{path:pth,name:file.name.slice(0,120),size:file.size,type,at:new Date().toISOString()};
   };

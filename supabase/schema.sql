@@ -556,7 +556,7 @@ revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 
 -- ---------- Ficheiros (riders, desenhos de luz) ---------------------------
--- Pasta = id da agência. Membros leem; admin/editor carregam e apagam.
+-- Pasta = id da agência / id do artista. Ver regras abaixo.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('files', 'files', false, 52428800,
   array['application/pdf','image/png','image/jpeg','image/webp','image/gif','image/heic','image/heif','text/plain','text/csv',
@@ -567,18 +567,50 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
         'audio/mpeg','audio/wav','audio/x-wav'])
   on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
+-- Caminho de cada ficheiro: <id da agência>/<id do artista>/<ficheiro>.
+-- Ler: gestores, ou quem tem acesso ao artista e permissão para ver a secção "Documentos".
+-- Carregar/apagar: gestores, e só para um artista dessa agência.
+create or replace function public._file_parts(p text, out a uuid, out b uuid)
+language plpgsql immutable as $$
+declare seg text[] := string_to_array(p, '/');
+begin
+  if array_length(seg, 1) = 3 and seg[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+     and seg[2] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' and seg[3] <> '' then
+    a := seg[1]::uuid; b := seg[2]::uuid;
+  end if;
+end $$;
+create or replace function public.can_read_file(p text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare x record;
+begin
+  select * into x from public._file_parts(p);
+  if x.a is null then return false; end if;
+  if not exists(select 1 from public.bands where id = x.b and agency_id = x.a) then return false; end if;
+  return public.can_edit(x.a) or (public.can_see_band(x.a, x.b) and 'doc' = any(public.allowed_sections(x.a, x.b)));
+end $$;
+create or replace function public.can_write_file(p text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare x record;
+begin
+  select * into x from public._file_parts(p);
+  if x.a is null then return false; end if;
+  return public.can_edit(x.a) and exists(select 1 from public.bands where id = x.b and agency_id = x.a);
+end $$;
+revoke all on function public._file_parts(text), public.can_read_file(text), public.can_write_file(text) from public, anon;
+grant execute on function public._file_parts(text), public.can_read_file(text), public.can_write_file(text) to authenticated;
+
 drop policy if exists rc_files_read on storage.objects;
 create policy rc_files_read on storage.objects for select to authenticated
-  using (bucket_id = 'files' and public.is_member(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'files' and public.can_read_file(name));
 drop policy if exists rc_files_ins on storage.objects;
 create policy rc_files_ins on storage.objects for insert to authenticated
-  with check (bucket_id = 'files' and public.can_edit(((storage.foldername(name))[1])::uuid));
+  with check (bucket_id = 'files' and public.can_write_file(name));
 drop policy if exists rc_files_upd on storage.objects;
 create policy rc_files_upd on storage.objects for update to authenticated
-  using (bucket_id = 'files' and public.can_edit(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'files' and public.can_write_file(name));
 drop policy if exists rc_files_del on storage.objects;
 create policy rc_files_del on storage.objects for delete to authenticated
-  using (bucket_id = 'files' and public.can_edit(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'files' and public.can_write_file(name));
 
 
 -- =====================================================================
