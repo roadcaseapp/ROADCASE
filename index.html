@@ -100,6 +100,7 @@ html,body{overscroll-behavior-y:contain}
 .pk{display:grid;gap:2px;margin-bottom:6px}
 .ckrow{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px dotted var(--line);min-height:44px}
 .ckrow input{width:22px;height:22px;flex:none}
+.dotb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:transparent;border-radius:50%}button.dotb{cursor:pointer}button.dotb:hover{background:var(--bg)}.dot{display:block;width:14px;height:14px;border-radius:50%}.dot.red{background:#d33a2c}.dot.green{background:#1f9d6b}
 .ist{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .past{opacity:.55}
 /* folha */
@@ -553,7 +554,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(
   const root=b.closest('section,fieldset,form')||document;root.querySelectorAll(`[data-tab^="${g}:"]`).forEach(x=>x.setAttribute('aria-selected',x===b));root.querySelectorAll(`[data-pane^="${g}:"]`).forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab)});
 const personRow=c=>{const tel=String(c.phone||'').replace(/[^\d+]/g,'');const has=c.phone||c.email;
   return `<li class="pr"><div><span class="k">${esc(c.role||'')}</span><span class="v">${esc(c.name||'—')}</span></div>
-  <div class="ct">${(()=>{const st=canWrite&&c.id&&c.email?S.pst[c.id]:'';return st==='pending'?`<span class="ist"><span class="pill">Convite pendente</span><button type="button" class="sm" data-resend="${esc(c.id)}">Enviar convite</button></span>`:st==='accepted'?'<span class="pill ok">Ligado à app</span>':''})()}${has?`<button type="button" class="sm" data-more aria-expanded="false">Contactos</button>`:'<span class="k">sem contacto</span>'}</div>
+  <div class="ct">${(()=>{const st=canWrite&&c.id&&c.email?S.pst[c.id]:'';return st==='pending'?`<button type="button" class="dotb" data-resend="${esc(c.id)}" aria-label="Convite pendente. Toca para enviar o convite" title="Convite pendente. Toca para enviar o convite"><i class="dot red"></i></button>`:st==='accepted'?'<span class="dotb" role="img" aria-label="Convite aceite, ligado à app" title="Ligado à app"><i class="dot green"></i></span>':''})()}${has?`<button type="button" class="sm" data-more aria-expanded="false">Contactos</button>`:'<span class="k">sem contacto</span>'}</div>
   ${has?`<div class="more" hidden>${c.phone?`<div class="ml"><span class="k">Telefone</span><span class="ph v">${esc(c.phone)}</span><span class="r"><a class="btn" href="tel:${esc(tel)}">Ligar</a><button class="sm" data-copy="${esc(c.phone)}">Copiar</button></span></div>`:''}
   ${c.email?`<div class="ml"><span class="k">Email</span><span class="v em">${esc(c.email).replace('@','@<wbr>')}</span><span class="r"><a class="btn" href="mailto:${esc(c.email)}">Enviar</a><button class="sm" data-copy="${esc(c.email)}">Copiar</button></span></div>`:'<div class="ml"><span class="k">Email</span><span class="k">não indicado</span></div>'}</div>`:''}</li>`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;const m=b.closest('li').querySelector('.more');const open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Fechar':'Contactos'});
@@ -1380,7 +1381,7 @@ function vLogin(){
     ${np?'':`<label>Email<input name="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="off"></label>`}
     ${rec?'':`<label>Password<span class="pwrap"><input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required><button type="button" class="pwtog" data-pw aria-pressed="false" aria-label="Mostrar a password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
     <button class="pri" type="submit">${np?'Guardar password':rec?'Enviar link':ag?'Criar agência':up?'Criar conta':'Entrar'}</button>
-    <p class="authmsg" id="authMsg" role="status"></p><p class="authmsg" id="authRe" hidden><button type="button" class="linkish" data-resend>Reenviar email de confirmação</button></p>
+    <p class="authmsg" id="authMsg" role="status"></p><p class="authmsg" id="authRe" hidden><button type="button" class="linkish" data-reconf>Reenviar email de confirmação</button></p>
   </form>
   ${np?'':M==='in'?`<div class="authalt"><button type="button" class="linkish" data-auth="recover">Esqueci-me da password</button></div>
     <div class="lg-new"><p>Ainda não tens conta?</p>
@@ -1392,7 +1393,7 @@ function vLogin(){
 /* Reenviar o email de confirmação (com pausa de 60 s) */
 let reMail='',reAt=0;
 function showResend(email){reMail=email;const r=$('#authRe');if(r)r.hidden=false}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-resend]');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-reconf]');if(!b)return;
   const m=$('#authMsg'),w=Math.ceil((reAt+60000-Date.now())/1000);
   if(w>0){m.textContent=`Espera ${w} s antes de reenviar.`;return}
   if(!reMail){m.textContent='Escreve o teu email e tenta entrar para reenviar.';return}
