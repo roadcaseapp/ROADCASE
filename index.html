@@ -80,6 +80,7 @@ ul.pa-card>.pa-row:first-child{border-top:0}
 .pa-act:hover{background:var(--bg)}.pa-act.on{background:var(--red);color:#fff}
 .pa-gap{width:1px}
 @media (max-width:420px){.pa-row{grid-template-columns:36px 1fr auto;row-gap:2px}.pa-row .pa-pill{grid-column:2;justify-self:start}.pa-row .pa-act,.pa-row .pa-gap{grid-column:3;grid-row:1}}
+#tstb{background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:1.35;padding:7px max(4vw,14px);text-align:center}
 /* ---------- Portátil / ecrã largo: barra lateral + 2 colunas (telemóvel não muda) ---------- */
 #side{display:none}
 @media (min-width:1100px){
@@ -357,6 +358,7 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
   <button id="inst" type="button" hidden title="Instalar o Roadcase como app no computador">Instalar app</button>
   <button id="acct" type="button" hidden aria-label="Conta e agência" title="Conta e agência"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </header>
+<div id="tstb" role="status" hidden></div>
 <aside id="side" aria-label="Artistas"></aside>
 <main id="app"></main>
 <div id="ovl"></div>
@@ -671,9 +673,20 @@ function parse(){
   if(h==='equipa')return{v:'team'};
   return{v:'bands'};
 }
+/* Faixa da conta de teste */
+function renderTstBar(){
+  const el=$('#tstb');if(!el)return;
+  if(!isTestAg()){el.hidden=true;return}
+  const exp=new Date(S.tst.expires_at),nxt=new Date(new Date(S.tst.last_reset_at).getTime()+864e5);
+  const dias=Math.ceil((exp-Date.now())/864e5);
+  const quando=nxt<=new Date()?'em breve':'a partir de '+nxt.toLocaleString('pt-PT',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+  el.textContent=`Conta de teste · os dados são apagados todos os dias (próxima limpeza ${quando}) · ${dias<=1?'termina hoje ou amanhã':'termina em '+dias+' dias'}`;
+  el.hidden=false;
+}
 /* Barra lateral (só em ecrã largo): lista de artistas */
 const wideMq=window.matchMedia('(min-width:1100px)');
 function renderSide(){
+  renderTstBar();
   const sd=$('#side');if(!sd)return;
   document.body.classList.toggle('hasside',!!(S.me&&S.ag&&S.bandsOk));
   const h=document.querySelector('header.bar');if(h)document.documentElement.style.setProperty('--barh',h.offsetHeight+'px');
@@ -1184,7 +1197,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-iv]');if(!b)return;
   if(b.dataset.iv==='copy'){try{copy(JSON.parse($('#ovl').dataset.iv).t)}catch(_){}return}
   if(b.dataset.iv==='close')closeMenu()});
-async function resendInvite(pid){
+async function resendInvite(pid){if(isTestAg()){toast('As contas de teste não convidam equipa');return}
+  
   try{const r=await q(sb.rpc('resend_invite',{p_person:pid}));const p=S.people.find(x=>x.id===pid);S.pst[pid]=r;refresh();
     if(r==='accepted'){toast('Já está ligado à app');return}
     if(p&&p.email)inviteSheet(p)}
@@ -1218,7 +1232,9 @@ function docTarget(scope){
   if(scope==='show'&&path.v==='show'){const s=S.shows.find(x=>x._id===path.s);return{show:s,map:s?.docs||{}}}
   return null;
 }
-function openPicker(target){upTarget=target;const fi=$('#fileIn');const x=target.endsWith(':+extra');fi.multiple=x;fi.accept=x?'':'application/pdf,image/png,image/jpeg,image/webp';fi.value='';fi.click()}
+const isTestAg=()=>!!(S.tst&&S.tst.status==='active'&&S.tst.agency_id&&S.tst.agency_id===S.ag);
+function openPicker(target){if(isTestAg()){toast('As contas de teste não carregam ficheiros');return}
+  upTarget=target;const fi=$('#fileIn');const x=target.endsWith(':+extra');fi.multiple=x;fi.accept=x?'':'application/pdf,image/png,image/jpeg,image/webp';fi.value='';fi.click()}
 async function openFile(p){
   if(S.offAt||!navigator.onLine){toast('Sem ligação — os ficheiros não estão disponíveis offline');return}
   const w=window.open('','_blank');
@@ -1464,22 +1480,23 @@ let authMode='in';
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function vLogin(){
   setCtx(null);
-  const M=authMode,up=M==='up',ag=M==='agency',rec=M==='recover',np=M==='newpass';
-  const intro=np?'Escolhe uma password nova.':rec?'Indica o teu email para receberes um link de recuperação.':ag?'Cria a conta de admin da tua agência ou produtora. A Roadcase aprova o pedido antes de ficar ativa. Depois convidas a tua equipa.':up?'Foste convidado por uma agência? Cria a conta com o <b>mesmo email</b> do convite.':'Entra com a tua conta.';
+  const M=authMode,up=M==='up',ag=M==='agency',te=M==='test',rec=M==='recover',np=M==='newpass';
+  const intro=np?'Escolhe uma password nova.':rec?'Indica o teu email para receberes um link de recuperação.':te?'Experimenta a Roadcase durante 5 dias. Os dados desta conta são apagados todos os dias e não podes convidar equipa nem carregar ficheiros.':ag?'Cria a conta de admin da tua agência ou produtora. A Roadcase aprova o pedido antes de ficar ativa. Depois convidas a tua equipa.':up?'Foste convidado por uma agência? Cria a conta com o <b>mesmo email</b> do convite.':'Entra com a tua conta.';
   return `<div class="login"><svg class="lg-logo" aria-hidden="true"><use href="#logo"/></svg><h1>Roadcase</h1>
-  ${ag||up?`<p class="lg-kind">${ag?'Nova agência':'Conta de convidado'}</p>`:''}
+  ${ag||up||te?`<p class="lg-kind">${ag?'Nova agência':te?'Conta de teste':'Conta de convidado'}</p>`:''}
   <p class="note">${intro}</p>
   <form id="authf" class="authf">
     ${ag?`<label>Nome da agência / produtora<input name="agency" type="text" autocomplete="organization" required></label>`:''}
     ${np?'':`<label>Email<input name="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="off"></label>`}
-    ${rec?'':`<label>Password<span class="pwrap"><input name="pass" type="password" autocomplete="${up||ag||np?'new-password':'current-password'}" ${up||ag||np?'minlength="10"':''} required><button type="button" class="pwtog" data-pw aria-pressed="false" aria-label="Mostrar a password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
-    <button class="pri" type="submit">${np?'Guardar password':rec?'Enviar link':ag?'Criar agência':up?'Criar conta':'Entrar'}</button>
+    ${rec?'':`<label>Password<span class="pwrap"><input name="pass" type="password" autocomplete="${up||ag||te||np?'new-password':'current-password'}" ${up||ag||te||np?'minlength="10"':''} required><button type="button" class="pwtog" data-pw aria-pressed="false" aria-label="Mostrar a password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>${up||ag||np?'<p class="note" style="margin:-4px 0 8px">Mínimo 10 caracteres.</p>':''}`}
+    <button class="pri" type="submit">${np?'Guardar password':rec?'Enviar link':ag?'Criar agência':te?'Criar conta de teste':up?'Criar conta':'Entrar'}</button>
     <p class="authmsg" id="authMsg" role="status"></p><p class="authmsg" id="authRe" hidden><button type="button" class="linkish" data-reconf>Reenviar email de confirmação</button></p>
   </form>
   ${np?'':M==='in'?`<div class="authalt"><button type="button" class="linkish" data-auth="recover">Esqueci-me da password</button></div>
     <div class="lg-new"><p>Ainda não tens conta?</p>
       <button type="button" class="lg-opt" data-auth="agency"><b>Criar conta de agência</b><span>Para agências e produtoras que gerem bandas e tours</span></button>
-      <button type="button" class="lg-opt" data-auth="up"><b>Fui convidado</b><span>Para músicos e técnicos convidados por uma agência</span></button></div>
+      <button type="button" class="lg-opt" data-auth="up"><b>Fui convidado</b><span>Para músicos e técnicos convidados por uma agência</span></button>
+      <button type="button" class="lg-opt" data-auth="test"><b>Experimentar (conta de teste)</b><span>5 dias para explorar. Os dados são apagados todos os dias</span></button></div>
     ${isStandalone()?'':`<div class="lg-inst"><button type="button" class="lg-opt" id="lgInst"><b>Instalar a app</b><span>Abre como uma app, direto do ecrã principal</span></button><p class="note" id="lgInstHelp" hidden></p></div>`}`
    :`<div class="authalt"><button type="button" class="linkish" data-auth="in">‹ Voltar a entrar</button></div>`}</div>`;
 }
@@ -1502,11 +1519,12 @@ document.addEventListener('submit',async e=>{
   const email=(f.elements.email?.value||'').trim().toLowerCase(),pass=f.elements.pass?.value||'';
   btn.disabled=true;m.textContent='Um momento…';
   try{
-    if(authMode==='up'||authMode==='agency'){
+    if(authMode==='up'||authMode==='agency'||authMode==='test'){
       const agName=authMode==='agency'?(f.elements.agency.value||'').trim():'';
       if(authMode==='agency'&&!agName){m.textContent='Falta o nome da agência.';btn.disabled=false;return}
       const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:appUrl()}});if(error)throw error;
       if(agName)try{localStorage.setItem('rc-new-agency',agName)}catch(_){}
+      if(authMode==='test')try{localStorage.setItem('rc-new-test','1')}catch(_){}
       if(!data.session){m.textContent='Conta criada. Confirma o email que te enviámos e depois entra aqui.';authMode='in';showResend(email);btn.disabled=false;return}}
     else if(authMode==='recover'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:appUrl()});if(error)throw error;m.textContent='Se o email existir, recebes um link para escolher uma password nova.';btn.disabled=false;return}
     else if(authMode==='newpass'){const {error}=await sb.auth.updateUser({password:pass});if(error)throw error;authMode='in';toast('Password alterada')}
@@ -1518,16 +1536,18 @@ function vNoAgency(){
   return `<div class="empty"><h2>Ainda não estás em nenhuma agência</h2>
   ${S.areq&&S.areq.status==='pending'?`<p class="note">O teu pedido da agência <b>${esc(S.areq.name)}</b> foi enviado e está a aguardar aprovação da Roadcase. Carrega em Atualizar mais tarde.</p>`
    :`<p class="note">Não encontrámos nenhum convite para <b>${esc(S.me?.email||'')}</b>. Pede ao admin da tua agência para te convidar com este email e depois carrega em Atualizar.</p>${S.areq&&S.areq.status==='rejected'?`<p class="note">O teu último pedido (${esc(S.areq.name)}) foi recusado.</p>`:''}`}
-  <div class="acts" style="justify-content:center"><button class="sm pri" data-x="reload">Atualizar</button>${canCreateAg()?'<button class="sm" data-x="newag">Criar agência</button>':canAskAg()?'<button class="sm" data-x="newag">Sou uma agência — pedir agência</button>':''}</div></div>`;
+  ${S.tst&&S.tst.status==='expired'?'<p class="note">O teu período de teste de 5 dias terminou. Para continuares, pede uma agência.</p>':''}
+  <div class="acts" style="justify-content:center"><button class="sm pri" data-x="reload">Atualizar</button>${canCreateAg()?'<button class="sm" data-x="newag">Criar agência</button>':canAskAg()?'<button class="sm" data-x="newag">Sou uma agência — pedir agência</button>':''}${!S.tst&&!S.isPA?'<button class="sm" data-x="newtest">Experimentar com conta de teste</button>':''}</div></div>`;
 }
 async function loadAgencies(){
   try{await sb.rpc('claim_invites')}catch(_){}
   try{localStorage.setItem(OC_USER,JSON.stringify({id:S.me.id,email:S.me.email}))}catch(_){}
   const [ags,mems]=await Promise.all([qc('ags',()=>sb.from('agencies').select('*').order('name')),qc('mems',()=>sb.from('members').select('*').eq('user_id',S.me.id))]);
   S.agencies=ags.map(a=>({...a,_mem:mems.find(m=>m.agency_id===a.id)}));
-  S.isPA=false;S.areq=null;S.paN=0;
+  S.isPA=false;S.areq=null;S.paN=0;S.tst=null;
   try{S.isPA=!!await q(sb.rpc('is_platform_admin'))}catch(_){}
   try{const r=await q(sb.from('agency_requests').select('id,name,status,created_at').order('created_at',{ascending:false}).limit(1));S.areq=r[0]||null}catch(_){}
+  try{const r=await q(sb.from('test_accounts').select('agency_id,status,created_at,expires_at,last_reset_at').limit(1));S.tst=r[0]||null}catch(_){}
   if(S.isPA)try{const o=await q(sb.rpc('platform_overview'));S.paN=(o.requests||[]).length}catch(_){}
   let f=null,c=null;try{f=localStorage.getItem('rc-filter');c=localStorage.getItem('rc-agency')}catch(e){}
   if(f!=='all'&&!S.agencies.some(a=>a.id===f))f=S.agencies.length>1?'all':(S.agencies[0]||{}).id||null;
@@ -1569,6 +1589,9 @@ async function afterLogin(){
     if(pend){try{localStorage.removeItem('rc-new-agency')}catch(_){}
       if(canCreateAg()){const id=await q(sb.rpc('create_agency',{p_name:pend}));await loadAgencies();await setAgency(id);toast('Agência criada — já podes convidar a equipa')}
       else if(canAskAg()){await q(sb.rpc('request_agency',{p_name:pend}));await loadAgencies();toast('Pedido enviado. Vamos aprová-lo em breve.')}}
+    let ptst=null;try{ptst=localStorage.getItem('rc-new-test')}catch(e){}
+    if(ptst){try{localStorage.removeItem('rc-new-test')}catch(e){}
+      if(!S.agencies.length&&!S.tst&&!S.isPA){const id=await q(sb.rpc('start_test_account'));await loadAgencies();await setAgency(id);toast('Conta de teste criada. Tens 5 dias.')}}
   }catch(e){toast('Erro ao ler as agências');route()}
 }
 function dataMenu(){
@@ -1640,6 +1663,8 @@ async function platformPanel(){
   const ini=t=>esc(((t||'?').trim()[0]||'?').toUpperCase());
   const nm=m=>m.name||String(m.email||'—').split('@')[0];
   const nPeople=o.agencies.reduce((n,a)=>n+a.members.length,0);
+  const tests=o.tests||[],nTest=tests.filter(t=>t.status==='active').length;
+  const left=t=>{const d=Math.ceil((new Date(t.expires_at)-Date.now())/864e5);return d<=1?'termina hoje ou amanhã':'termina em '+d+' dias'};
   const member=(a,m)=>`<li class="pa-row"><span class="pa-av" aria-hidden="true">${ini(nm(m))}</span>
     <span class="pa-tx"><b>${esc(nm(m))}${m.user_id===S.me.id?' <i class="pa-me">tu</i>':''}</b><small>${esc(m.email||'')}</small></span>
     <span class="pa-pill ${esc(m.role)}">${esc(roleL[m.role]||m.role)}</span>
@@ -1650,23 +1675,24 @@ async function platformPanel(){
     <button type="button" class="pa-act" data-ap="rmi" data-id="${esc(i.id)}" aria-label="Cancelar convite a ${esc(i.email)}">Cancelar</button></li>`;
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet pnl" role="dialog" aria-label="Acessos e pedidos">
    <div class="pa-head"><div><h2>Acessos e pedidos</h2><p class="pa-sub">Só tu vês isto</p></div><button type="button" class="pa-x" data-ap="close" aria-label="Fechar">✕</button></div>
-   <div class="pa-stats"><span><b>${o.requests.length}</b> ${o.requests.length===1?'pedido':'pedidos'}</span><span><b>${o.agencies.length}</b> ${o.agencies.length===1?'agência':'agências'}</span><span><b>${nPeople}</b> ${nPeople===1?'pessoa':'pessoas'}</span></div>
+   <div class="pa-stats"><span><b>${o.requests.length}</b> ${o.requests.length===1?'pedido':'pedidos'}</span><span><b>${o.agencies.length}</b> ${o.agencies.length===1?'agência':'agências'}</span><span><b>${nPeople}</b> ${nPeople===1?'pessoa':'pessoas'}</span>${nTest?`<span><b>${nTest}</b> ${nTest===1?'teste ativo':'testes ativos'}</span>`:''}</div>
    <section class="pa-sec"><h3>Pedidos de agência</h3>
     ${o.requests.length?o.requests.map(r=>`<div class="pa-req"><div><b>${esc(r.name)}</b><small>${esc(r.email)} · ${D(r.created_at)}</small></div><div class="pa-btns"><button type="button" class="sm pri" data-ap="ok" data-id="${esc(r.id)}">Aprovar</button><button type="button" class="sm" data-ap="no" data-id="${esc(r.id)}">Recusar</button></div></div>`).join(''):'<p class="pa-empty">Sem pedidos pendentes.</p>'}</section>
    <section class="pa-sec"><h3>Agências e acessos</h3>
     ${o.agencies.map(a=>`<details class="pa-card" open><summary><span class="pa-an">${esc(a.name)}</span><span class="pa-cnt">${a.members.length} ${a.members.length===1?'pessoa':'pessoas'}${(a.invites||[]).length?` · ${(a.invites||[]).length} ${(a.invites||[]).length===1?'convite':'convites'}`:''}</span></summary>
       <ul class="pa-list">${[...a.members].sort((x,y)=>(ord[x.role]??9)-(ord[y.role]??9)||String(x.email).localeCompare(String(y.email))).map(m=>member(a,m)).join('')}${(a.invites||[]).map(invite).join('')}</ul></details>`).join('')||'<p class="pa-empty">Ainda não há agências.</p>'}</section>
+   ${tests.length?`<section class="pa-sec"><h3>Contas de teste</h3><ul class="pa-list pa-card">${tests.map(t=>`<li class="pa-row"><span class="pa-av" aria-hidden="true">${ini(t.email)}</span><span class="pa-tx"><b>${esc(t.email)}</b><small>${t.status==='active'?`Criada a ${D(t.created_at)} · ${left(t)}`:`Teste terminado · email bloqueado para testes`}</small></span>${t.status==='active'?`<span class="pa-pill">Teste</span><button type="button" class="pa-act" data-ap="endt" data-email="${esc(t.email)}" aria-label="Terminar o teste de ${esc(t.email)}">Terminar</button>`:'<span class="pa-pill">Expirado</span><span class="pa-gap"></span>'}</li>`).join('')}</ul></section>`:''}
    ${o.loose.length?`<section class="pa-sec"><h3>Contas sem agência</h3><ul class="pa-list pa-card">${o.loose.map(u=>`<li class="pa-row"><span class="pa-av" aria-hidden="true">${ini(u.email)}</span><span class="pa-tx"><b>${esc(u.email)}</b><small>Criada a ${D(u.created_at)}${u.confirmed?'':' · email por confirmar'}</small></span></li>`).join('')}</ul></section>`:''}
    </div></div>`;
   const ov=$('#ovl .ov');
   ov.addEventListener('click',async e=>{if(e.target===ov){closeMenu();loadAgencies();return}
     const b=e.target.closest('[data-ap]');if(!b)return;const a=b.dataset.ap;
     if(a==='close'){closeMenu();loadAgencies();return}
-    if(a==='rm'||a==='rmi'){
-      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.classList.remove('on');b.textContent=a==='rm'?'Retirar':'Cancelar'}},4000);return}
+    if(a==='rm'||a==='rmi'||a==='endt'){
+      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.classList.remove('on');b.textContent=a==='rm'?'Retirar':a==='endt'?'Terminar':'Cancelar'}},4000);return}
       b.disabled=true;
-      try{if(a==='rm')await q(sb.rpc('platform_remove_member',{p_agency:b.dataset.ag,p_user:b.dataset.u}));else await q(sb.rpc('platform_remove_invite',{p_id:b.dataset.id}));
-        toast(a==='rm'?'Acesso retirado':'Convite cancelado');await loadAgencies();platformPanel()}
+      try{if(a==='rm')await q(sb.rpc('platform_remove_member',{p_agency:b.dataset.ag,p_user:b.dataset.u}));else if(a==='endt')await q(sb.rpc('platform_end_test',{p_email:b.dataset.email}));else await q(sb.rpc('platform_remove_invite',{p_id:b.dataset.id}));
+        toast(a==='rm'?'Acesso retirado':a==='endt'?'Teste terminado':'Convite cancelado');await loadAgencies();platformPanel()}
       catch(er){const t=String(er.message||'');toast(/pelo menos um admin/i.test(t)?'A agência precisa de pelo menos um admin':'Erro: '+t);b.disabled=false}
       return}
     b.disabled=true;
@@ -1677,6 +1703,7 @@ async function platformPanel(){
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;
   if(b.dataset.x==='reload'){await loadAgencies()}
   if(b.dataset.x==='newag')newAgency();
+  if(b.dataset.x==='newtest'){b.disabled=true;try{const id=await q(sb.rpc('start_test_account'));await loadAgencies();await setAgency(id);toast('Conta de teste criada. Tens 5 dias.')}catch(e){toast(/já usou/i.test(String(e.message))?'Este email já usou a conta de teste':'Erro: '+(e.message||''));b.disabled=false}}
 });
 
 /* ---------- Equipa e convites ---------- */
@@ -1710,6 +1737,7 @@ function readMember(f){const all=f.elements.allb.checked;return{role:f.querySele
 function wireMember(f){const sync=()=>{const v=f.querySelector('[name=role]:checked')?.value==='viewer';f.querySelectorAll('.onlyv').forEach(x=>x.hidden=!v);f.querySelector('.bandpick').hidden=f.elements.allb.checked};
   f.addEventListener('change',sync);sync()}
 function inviteForm(inv){
+  if(isTestAg()){toast('As contas de teste não convidam equipa');return}
   modal(`<h2>${inv?'Alterar convite':'Convidar pessoa'}</h2><div class="g">${inp('email','Email da pessoa',inv?.email,'email',1)}${inp('name','Nome (opcional)',inv?.name)}</div>${memberFields(inv)}
     <p class="note">Depois envia-lhe o link da app. Quando criar conta com este email, entra automaticamente.</p>`,
   async f=>{const email=val(f,'email').toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Email inválido');return}
