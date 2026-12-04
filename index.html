@@ -339,6 +339,12 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
 @media(max-width:400px){.brand .t{display:none}}
 @media(max-width:600px){.it{grid-template-columns:64px minmax(0,1fr)}.it .pill{grid-column:2;justify-self:start}.it .d b{font-size:36px}.brand .t{font-size:22px}.brand{flex:1 0 auto}.bar select{max-width:112px;font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.run li.now{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:inset 8px 0 var(--red)}}}
+/* Tipografia leve: negrito só em títulos, números grandes e menus principais */
+b,strong{font-weight:500}
+button,a.btn,.mi,.pri,.crumbs a,.sect,.sub,.mxh,.linkish,.ckl,.doc .dn,.xfiles .dn,.rows .v,.pill,.tag,.badge,.pa-pill,.pa-act,.pa-tx b,.pa-req b,.seg .n,.nt-t b,.hlp summary,.sheet legend,.it.newrow,#splash p,#tstb,.toast,.lg-kind,.bn,.case .agl,.acc th,.pa-stats b,.stepbar .stepn,.ckv .t-pend .st,.run .tm small,.acc td:first-child,.ckbox b,.tri span,.pa-me,.lg-opt b{font-weight:500}
+.nt-t span,.nt-full,.hlp p,.note,.k,.pa-sub,.pa-tx small,.pa-req small{font-weight:400}
+#side .sl,.seg button,.stepbar button{font-weight:500}
+.mhead b,.it .d b,.dim b,.case.add b,.pa-an,.tapeLbl,.run .tm,h1,h2,h3,.t{font-weight:800}
 </style>
 </head>
 <body>
@@ -1649,7 +1655,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v31';
+const APPV='v32';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
