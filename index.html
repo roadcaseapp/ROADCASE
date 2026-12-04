@@ -1421,7 +1421,7 @@ const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigat
 function vLogin(){
   setCtx(null);
   const M=authMode,up=M==='up',ag=M==='agency',rec=M==='recover',np=M==='newpass';
-  const intro=np?'Escolhe uma password nova.':rec?'Indica o teu email para receberes um link de recuperação.':ag?'Cria a conta de admin da tua agência ou produtora. Depois convidas a tua equipa.':up?'Foste convidado por uma agência? Cria a conta com o <b>mesmo email</b> do convite.':'Entra com a tua conta.';
+  const intro=np?'Escolhe uma password nova.':rec?'Indica o teu email para receberes um link de recuperação.':ag?'Cria a conta de admin da tua agência ou produtora. A Roadcase aprova o pedido antes de ficar ativa. Depois convidas a tua equipa.':up?'Foste convidado por uma agência? Cria a conta com o <b>mesmo email</b> do convite.':'Entra com a tua conta.';
   return `<div class="login"><svg class="lg-logo" aria-hidden="true"><use href="#logo"/></svg><h1>Roadcase</h1>
   ${ag||up?`<p class="lg-kind">${ag?'Nova agência':'Conta de convidado'}</p>`:''}
   <p class="note">${intro}</p>
@@ -1472,14 +1472,19 @@ document.addEventListener('submit',async e=>{
 });
 function vNoAgency(){
   return `<div class="empty"><h2>Ainda não estás em nenhuma agência</h2>
-  <p class="note">Não encontrámos nenhum convite para <b>${esc(S.me?.email||'')}</b>. Pede ao admin da tua agência para te convidar com este email e depois carrega em Atualizar.</p>
-  <div class="acts" style="justify-content:center"><button class="sm pri" data-x="reload">Atualizar</button>${canCreateAg()?'<button class="sm" data-x="newag">Sou uma agência — criar agência</button>':''}</div></div>`;
+  ${S.areq&&S.areq.status==='pending'?`<p class="note">O teu pedido da agência <b>${esc(S.areq.name)}</b> foi enviado e está a aguardar aprovação da Roadcase. Carrega em Atualizar mais tarde.</p>`
+   :`<p class="note">Não encontrámos nenhum convite para <b>${esc(S.me?.email||'')}</b>. Pede ao admin da tua agência para te convidar com este email e depois carrega em Atualizar.</p>${S.areq&&S.areq.status==='rejected'?`<p class="note">O teu último pedido (${esc(S.areq.name)}) foi recusado.</p>`:''}`}
+  <div class="acts" style="justify-content:center"><button class="sm pri" data-x="reload">Atualizar</button>${canCreateAg()?'<button class="sm" data-x="newag">Criar agência</button>':canAskAg()?'<button class="sm" data-x="newag">Sou uma agência — pedir agência</button>':''}</div></div>`;
 }
 async function loadAgencies(){
   try{await sb.rpc('claim_invites')}catch(_){}
   try{localStorage.setItem(OC_USER,JSON.stringify({id:S.me.id,email:S.me.email}))}catch(_){}
   const [ags,mems]=await Promise.all([qc('ags',()=>sb.from('agencies').select('*').order('name')),qc('mems',()=>sb.from('members').select('*').eq('user_id',S.me.id))]);
   S.agencies=ags.map(a=>({...a,_mem:mems.find(m=>m.agency_id===a.id)}));
+  S.isPA=false;S.areq=null;S.paN=0;
+  try{S.isPA=!!await q(sb.rpc('is_platform_admin'))}catch(_){}
+  try{const r=await q(sb.from('agency_requests').select('id,name,status,created_at').order('created_at',{ascending:false}).limit(1));S.areq=r[0]||null}catch(_){}
+  if(S.isPA)try{const o=await q(sb.rpc('platform_overview'));S.paN=(o.requests||[]).length}catch(_){}
   let f=null,c=null;try{f=localStorage.getItem('rc-filter');c=localStorage.getItem('rc-agency')}catch(e){}
   if(f!=='all'&&!S.agencies.some(a=>a.id===f))f=S.agencies.length>1?'all':(S.agencies[0]||{}).id||null;
   if(S.agencies.length<=1&&S.agencies[0])f=S.agencies[0].id;
@@ -1518,7 +1523,8 @@ async function afterLogin(){
   try{await loadAgencies();
     let pend=null;try{pend=localStorage.getItem('rc-new-agency')}catch(_){}
     if(pend){try{localStorage.removeItem('rc-new-agency')}catch(_){}
-      if(canCreateAg()){const id=await q(sb.rpc('create_agency',{p_name:pend}));await loadAgencies();await setAgency(id);toast('Agência criada — já podes convidar a equipa')}}
+      if(canCreateAg()){const id=await q(sb.rpc('create_agency',{p_name:pend}));await loadAgencies();await setAgency(id);toast('Agência criada — já podes convidar a equipa')}
+      else if(canAskAg()){await q(sb.rpc('request_agency',{p_name:pend}));await loadAgencies();toast('Pedido enviado. Vamos aprová-lo em breve.')}}
   }catch(e){toast('Erro ao ler as agências');route()}
 }
 function dataMenu(){
@@ -1545,7 +1551,7 @@ function acctMenu(){
     ${S.pushSt==='on'?'<button type="button" class="mi" data-m="pushoff">Desativar notificações neste dispositivo</button>':S.pushSt==='off'?'<button type="button" class="mi" data-m="pushon">Ativar notificações neste dispositivo</button>':S.pushSt==='ios-install'?'<p class="note" style="margin:6px 14px">Para receber notificações no iPhone: instala primeiro a app (Partilhar → Adicionar ao ecrã principal) e abre-a pelo ícone.</p>':S.pushSt==='denied'?'<p class="note" style="margin:6px 14px">As notificações estão bloqueadas neste browser. Para as usar, permite-as nas definições do site.</p>':''}
     ${/iPhone|iPad/i.test(navigator.userAgent)&&!navigator.standalone?'<p class="note" style="margin:6px 14px">No iPhone: Partilhar → "Adicionar ao ecrã principal" para ter o ícone.</p>':''}
     ${canWrite?'<button type="button" class="mi" data-m="dados">Dados</button>':''}
-    ${canCreateAg()?'<button type="button" class="mi" data-m="newag">Criar nova agência</button>':''}
+    ${S.isPA?`<button type="button" class="mi" data-m="pa">Acessos e pedidos${S.paN?` (${S.paN})`:''}</button><button type="button" class="mi" data-m="newag">Criar nova agência</button>`:canAskAg()?'<button type="button" class="mi" data-m="newag">Pedir nova agência</button>':''}
     <button type="button" class="mi" data-m="out">Terminar sessão</button>
     <button type="button" class="mi danger" data-m="delacc">Apagar conta</button>
     <button type="button" class="mi" data-m="close">Fechar</button></div></div>`;
@@ -1559,18 +1565,50 @@ function acctMenu(){
     if(m==='pushon'){$('#ovl').innerHTML='';await enablePush()}
     if(m==='pushoff'){$('#ovl').innerHTML='';await disablePush()}
     if(m==='newag'){$('#ovl').innerHTML='';newAgency()}
+    if(m==='pa')platformPanel();
     if(m==='dados')dataMenu();
     if(m==='delacc'){deleteAccountFlow();return}
     if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();ocClear();S.offAt=0;offBar();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
   });
 }
-const canCreateAg=()=>!S.agencies.length||S.agencies.some(a=>a._mem&&a._mem.role==='admin');
+const canCreateAg=()=>!!S.isPA;
+const canAskAg=()=>!S.isPA&&!(S.areq&&S.areq.status==='pending')&&(!S.agencies.length||S.agencies.some(a=>a._mem&&a._mem.role==='admin'));
 function newAgency(){
-  if(!canCreateAg()){toast('Só contas de admin podem criar agências');return}
-  modal(`<h2>Nova agência</h2><div class="g">${inp('name','Nome da agência / produtora','', 'text',1)}</div><p class="note">Ficas como admin. Depois convidas a equipa em Conta → Equipa e convites.</p>`,
+  if(canCreateAg()){
+    modal(`<h2>Nova agência</h2><div class="g">${inp('name','Nome da agência / produtora','', 'text',1)}</div><p class="note">Ficas como admin. Depois convidas a equipa em Conta → Equipa e convites.</p>`,
+    async f=>{const name=val(f,'name');if(!name)return;
+      try{const id=await q(sb.rpc('create_agency',{p_name:name}));$('#ovl').innerHTML='';await loadAgencies();await setAgency(id);toast('Agência criada')}
+      catch(e){toast('Erro ao criar: '+(e.message||''))}});
+    return}
+  if(!canAskAg()){toast(S.areq&&S.areq.status==='pending'?'Já tens um pedido a aguardar aprovação':'Não é possível pedir agora');return}
+  modal(`<h2>Pedir agência</h2><div class="g">${inp('name','Nome da agência / produtora','', 'text',1)}</div><p class="note">A Roadcase aprova o pedido antes de a agência ficar ativa. Depois ficas como admin e convidas a equipa.</p>`,
   async f=>{const name=val(f,'name');if(!name)return;
-    try{const id=await q(sb.rpc('create_agency',{p_name:name}));$('#ovl').innerHTML='';await loadAgencies();await setAgency(id);toast('Agência criada')}
-    catch(e){toast(/admin/i.test(e.message||'')?'Só contas de admin podem criar agências':'Erro ao criar: '+(e.message||''))}});
+    try{await q(sb.rpc('request_agency',{p_name:name}));$('#ovl').innerHTML='';await loadAgencies();toast('Pedido enviado. Vamos aprová-lo em breve.')}
+    catch(e){const t=String(e.message||'');toast(/pendente/i.test(t)?'Já tens um pedido pendente':/confirma/i.test(t)?'Confirma primeiro o email':'Erro ao pedir: '+t)}});
+}
+/* Painel do dono: quem tem acesso à app e pedidos de agência */
+async function platformPanel(){
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Acessos e pedidos"><p class="note" style="padding:14px">A carregar…</p></div></div>`;
+  let o;try{o=await q(sb.rpc('platform_overview'))}catch(e){$('#ovl').innerHTML='';toast('Erro: '+(e.message||''));return}
+  S.paN=(o.requests||[]).length;
+  const D=x=>new Date(x).toLocaleDateString('pt-PT',{day:'numeric',month:'short'});
+  const roleL={admin:'Admin',editor:'Editor',viewer:'Consulta'};
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Acessos e pedidos" style="max-height:88vh;overflow:auto">
+   <div class="mhead"><div><b>Acessos e pedidos</b><span class="k">Só tu vês isto</span></div></div>
+   <p class="sect" style="margin:8px 14px">Pedidos de agência (${o.requests.length})</p>
+   ${o.requests.length?o.requests.map(r=>`<div class="mi" style="display:block"><b>${esc(r.name)}</b><div class="note" style="margin:2px 0 8px">${esc(r.email)} · ${D(r.created_at)}</div><div class="acts"><button type="button" class="sm pri" data-ap="ok" data-id="${esc(r.id)}">Aprovar</button><button type="button" class="sm danger" data-ap="no" data-id="${esc(r.id)}">Recusar</button></div></div>`).join(''):'<p class="note" style="padding:0 14px">Sem pedidos pendentes.</p>'}
+   <p class="sect" style="margin:14px 14px 8px">Agências e quem tem acesso</p>
+   ${o.agencies.map(a=>`<div class="mi" style="display:block"><b>${esc(a.name)}</b> <span class="note">· ${a.members.length} ${a.members.length===1?'pessoa':'pessoas'}</span>${a.members.map(m=>`<div class="note" style="margin:2px 0">${esc(m.email||'—')} · ${esc(roleL[m.role]||m.role)}</div>`).join('')}</div>`).join('')||'<p class="note" style="padding:0 14px">Ainda não há agências.</p>'}
+   ${o.loose.length?`<p class="sect" style="margin:14px 14px 8px">Contas sem agência (${o.loose.length})</p>${o.loose.map(u=>`<div class="mi" style="display:block"><div class="note" style="margin:2px 0">${esc(u.email)} · ${D(u.created_at)}${u.confirmed?'':' · email por confirmar'}</div></div>`).join('')}`:''}
+   <button type="button" class="mi" data-ap="close">Fechar</button></div></div>`;
+  const ov=$('#ovl .ov');
+  ov.addEventListener('click',async e=>{if(e.target===ov){closeMenu();return}
+    const b=e.target.closest('[data-ap]');if(!b)return;const a=b.dataset.ap;
+    if(a==='close'){closeMenu();loadAgencies();return}
+    b.disabled=true;
+    try{await q(sb.rpc('decide_agency_request',{p_id:b.dataset.id,p_approve:a==='ok'}));toast(a==='ok'?'Agência aprovada e criada':'Pedido recusado');await loadAgencies();platformPanel()}
+    catch(er){toast('Erro: '+(er.message||''));b.disabled=false}});
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;
   if(b.dataset.x==='reload'){await loadAgencies()}
