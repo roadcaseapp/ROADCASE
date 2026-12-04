@@ -225,9 +225,11 @@ textarea.grow{min-height:44px;resize:none;overflow:hidden;overflow-wrap:anywhere
 .seg button{border:0;border-radius:6px 6px 0 0;min-height:42px;margin-bottom:-2px;border-bottom:3px solid transparent;color:var(--mute)}
 .seg button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
 .seg .n{font-size:12px;font-weight:700;background:var(--bg);border-radius:10px;padding:1px 7px;margin-left:6px}
-.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;padding:4px 0 14px}
-.doc{display:flex;flex-direction:column;gap:4px;border:1.5px dashed var(--line);border-radius:8px;padding:12px;min-height:118px}
-.doc.has{border-style:solid;background:var(--bg)}
+.docs{display:grid;grid-template-columns:1fr;gap:0;padding:0 0 10px}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:1px;align-items:center;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;min-height:0}
+.doc>.k:first-child{color:var(--ink);font-size:15px}.doc>.r{grid-column:2;grid-row:1/span 3;margin:0;padding:0;flex-wrap:nowrap}
+.fold>details>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:6px 0}.fold>details>summary::-webkit-details-marker{display:none}.fold>details>summary h2{padding:8px 0}.fold .cnt{color:var(--mute);font-size:14px;white-space:nowrap}.fold .cnt::after{content:'  ▾'}.fold>details[open] .cnt::after{content:'  ▴'}
+.fold>details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
 .doc .dn{font-weight:700;overflow-wrap:anywhere;text-decoration:none}.doc .dn:hover{text-decoration:underline}
 .doc .r{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
 .sub{font-size:15px;font-weight:700;margin:6px 0 0}
@@ -306,7 +308,10 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
 .rad input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
 .bandpick{display:grid;gap:6px;margin-top:8px}
 #acct,#bell{padding:0;width:42px;display:grid;place-items:center}#acct[hidden],#bell[hidden],#inst[hidden]{display:none}
-#bell{position:relative}#bellN{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/17px system-ui,sans-serif;font-style:normal;text-align:center;pointer-events:none}#bellN[hidden]{display:none}
+#bell{position:relative}.chips{display:flex;gap:8px;margin:2px 0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:6px 0 10px}.cal .wd{font-size:12px;color:var(--mute);text-align:center;padding:2px 0}.cal button{min-height:46px;padding:2px 0;border:0;border-radius:8px;background:transparent;display:grid;grid-template-rows:auto 8px;place-items:center;font-size:15px;font-weight:400;color:var(--ink)}.cal button.o{color:var(--mute);opacity:.55}.cal button.t{box-shadow:inset 0 0 0 1.5px var(--ink)}.cal button.sel{background:var(--ink);color:var(--bg)}.cal button .dots{display:flex;gap:2px;min-height:6px}.cal button .dots i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--red))}.cal button.sel .dots i{box-shadow:0 0 0 1px var(--bg)}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}.calh h2{font-size:26px;text-transform:capitalize}
+.dia{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:8px 0}.dia h2{font-size:30px}.dia .big{font-size:18px;margin:4px 0 8px}.dia ul{list-style:none;margin:8px 0;padding:0}.dia li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.dia li b{min-width:54px}#app [hidden]{display:none!important}.qbox{margin:4px 0 6px;min-height:44px;border-radius:22px;padding:8px 16px;background:var(--panel)}#bellN{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/17px system-ui,sans-serif;font-style:normal;text-align:center;pointer-events:none}#bellN[hidden]{display:none}
 .nt{display:grid;gap:0;margin:2px 0 8px}.nt-i{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 14px;color:var(--ink);font:inherit;cursor:pointer}
 .nt-i:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}.nt-d{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:transparent;border:1.5px solid var(--line)}.nt-i.un .nt-d{background:var(--red);border-color:var(--red)}
 .nt-t{display:grid;gap:2px;min-width:0}.nt-t b{font-size:15px}.nt-t span{font-size:14px;color:var(--mute);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nt-full{margin:6px 14px 10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.nt-t small{font-size:12px;color:var(--mute)}
@@ -491,7 +496,8 @@ const agName=id=>(S.agencies.find(a=>a.id===id)||{}).name||'';
 const canEditAg=id=>{const a=S.agencies.find(x=>x.id===id);return !!a&&!!a._mem&&['admin','editor'].includes(a._mem.role)};
 const editableAgs=()=>S.agencies.filter(a=>canEditAg(a.id)).filter(a=>S.filter==='all'||a.id===S.filter);
 function subTours(b){
-  if(S.tB===b)return;S.tB=b;S.tours=[];S.toursOk=false;
+  if(S.tB===b)return;S.tB=b;S.tours=[];S.toursOk=false;S.tsum={};
+  qc('tsum:'+b,()=>sb.rpc('band_tour_summary',{p_band:b})).then(r=>{if(S.tB!==b)return;S.tsum={};(r||[]).forEach(x=>S.tsum[x.tour_id]=x);refresh()}).catch(()=>{});
   qc('tours:'+b,()=>sb.from('tours').select('*').eq('band_id',b)).then(r=>{if(S.tB!==b)return;S.tours=r.map(withId);S.toursOk=true;refresh()}).catch(()=>{S.toursOk=true;refresh();toast(offErr('Erro ao ler tours'))});
 }
 function subShows(b,t){
@@ -558,12 +564,110 @@ function vBands(){
   if(!S.nextBusy&&Date.now()-S.nextAt>60000)loadNext();
   const nx=S.next||[];
   const nextHtml=nx.length?`<p class="sect">${canWrite?'Próximas datas':'As próximas datas'}</p><ul class="list nextl">${nx.map(({b,t,s})=>{const d=day(s.date),n=daysTo(s.date);
-    return `<li class="it" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
+    return `<li class="it" data-q="${esc(((b.name||'')+' '+(s.event||'')+' '+(s.city||'')+' '+(s.venue||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
   const agf=multiAg?`<div class="agf" role="group" aria-label="Filtrar por agência"><button type="button" data-agf="all" aria-pressed="${all}">Todas</button>${S.agencies.map(a=>`<button type="button" data-agf="${esc(a.id)}" aria-pressed="${S.filter===a.id}">${esc(a.name)}</button>`).join('')}</div>`:'';
-  return agf+nextHtml+`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>Início</h1><span class="note">${list.length} ${list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista para mais opções':''}</span></div>
-  <ul class="cases">${list.map(b=>`<li class="case${b.kind==='show'?' isshow':''}" style="--c:${col(b.color)}" data-go="b-${esc(b._id)}" tabindex="0" role="link"><span class="seam"></span><span class="lat"></span>${b.kind==='show'?'<span class="kt">Espetáculo</span>':''}<h3>${esc(b.name)}</h3><p>${esc(b.lineup||'')}${all&&multiAg?`<span class="agl">${esc(agName(b.agency_id))}</span>`:''}</p></li>`).join('')}
+  const chips=`<div class="chips"><button type="button" class="sm" data-go="dia">O meu dia</button><button type="button" class="sm" data-go="cal">Calendário</button></div>`;
+  return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>Início</h1><span class="note">${list.length} ${list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista para mais opções':''}</span></div>
+  <ul class="cases">${list.map(b=>`<li class="case${b.kind==='show'?' isshow':''}" data-q="${esc(((b.name||'')+' '+(b.lineup||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="b-${esc(b._id)}" tabindex="0" role="link"><span class="seam"></span><span class="lat"></span>${b.kind==='show'?'<span class="kt">Espetáculo</span>':''}<h3>${esc(b.name)}</h3><p>${esc(b.lineup||'')}${all&&multiAg?`<span class="agl">${esc(agName(b.agency_id))}</span>`:''}</p></li>`).join('')}
   ${editableAgs().length?'<li class="case add" data-a="newBand" tabindex="0" role="button"><b>+ Nova banda</b><p class="note">Artistas e bandas em tour</p></li><li class="case add" data-a="newProd" tabindex="0" role="button"><b>+ Novo espetáculo</b><p class="note">Teatro, dança, companhias em digressão</p></li>':''}</ul>`;
 }
+const qBox=ph=>`<input id="q" type="search" class="qbox" placeholder="${esc(ph)}" value="${esc(S.q||'')}" aria-label="Pesquisar" autocomplete="off"><p class="note" id="qn" hidden>Sem resultados.</p>`;
+function applyQ(){
+  const q=($('#q')?.value||'').trim().toLowerCase();S.q=$('#q')?$('#q').value:'';
+  const els=document.querySelectorAll('#app [data-q]');let n=0;
+  els.forEach(e=>{const h=!!q&&!e.dataset.q.includes(q);e.hidden=h;if(!h)n++});
+  document.querySelectorAll('#app ul.cases > li.add').forEach(e=>e.hidden=!!q);
+  document.querySelectorAll('#app .sect,#app .head').forEach(h=>{const u=h.nextElementSibling;if(u&&u.matches('ul')&&u.querySelector('[data-q]'))h.hidden=!!q&&![...u.querySelectorAll('[data-q]')].some(x=>!x.hidden)});
+  const qn=$('#qn');if(qn)qn.hidden=!(q&&!n);
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='q')applyQ()});
+const dm=x=>{const d=day(x);return d?d.getDate()+' '+MESES[d.getMonth()]:''};
+function tourCard(t){
+  const m=(S.tsum||{})[t._id],f=m&&m.first_date?day(m.first_date):null;
+  const range=m&&m.n?(m.first_date===m.last_date?dm(m.first_date):dm(m.first_date)+' – '+dm(m.last_date))+' · '+m.n+(m.n===1?' data':' datas'):'Sem datas';
+  const n=m&&m.next_date?daysTo(m.next_date):null;
+  const pill=!m||!m.n?'':n==null?'<span class="pill">Terminada</span>':n===0?'<span class="pill hot">Hoje</span>':n===1?'<span class="pill hot">Amanhã</span>':`<span class="pill">próxima em ${n} dias</span>`;
+  return `<div class="d"><b>${f?f.getDate():esc(String(t.year||'—').slice(-2))}</b><span>${f?MESES[f.getMonth()]:esc(t.year||'')}</span></div><div><h3>${esc(t.name)}</h3><p>${esc(range)}</p>${t.notes?`<p>${esc(t.notes)}</p>`:''}</div>${pill||'<span class="pill">Abrir</span>'}`;
+}
+/* ---------- Calendário, O meu dia, exportar ---------- */
+const MESES_L=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function calRange(ym){const[y,m]=ym.split('-').map(Number);const first=new Date(y,m-1,1),last=new Date(y,m,0);return[ymd(first),ymd(last)]}
+async function loadCal(ym){
+  S.calK=ym;S.calOk=false;const[a,b]=calRange(ym);
+  try{const r=await qc('cal:'+ym,()=>sb.rpc('shows_between',{p_from:a,p_to:b}));if(S.calK!==ym)return;
+    S.cal=(r||[]).filter(x=>S.filter==='all'||x.agency_id===S.filter).map(x=>({b:{_id:x.band_id,name:x.band_name,color:x.band_color,kind:x.band_kind},t:{_id:x.tour_id,name:x.tour_name},s:{...(x.data||{}),_id:x.id,date:x.date}}));S.calOk=true}
+  catch(e){if(S.calK===ym){S.cal=[];S.calOk=true;toast(offErr('Erro ao ler o calendário'))}}
+  if(path.v==='cal')refresh();
+}
+function vCal(){
+  setCtx(null);
+  const now=new Date();const ym=S.calYm||ymd(now).slice(0,7);
+  if(S.calK!==ym||S.calOk==null)loadCal(ym);
+  const[y,m]=ym.split('-').map(Number),first=new Date(y,m-1,1),lead=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate();
+  const by={};(S.cal||[]).forEach(x=>{(by[x.s.date]=by[x.s.date]||[]).push(x)});
+  const today=ymd(now),selD=S.calDay&&S.calDay.slice(0,7)===ym?S.calDay:(today.slice(0,7)===ym?today:ym+'-01');
+  let cells='';['S','T','Q','Q','S','S','D'].forEach(w=>cells+=`<span class="wd">${w}</span>`);
+  for(let i=0;i<lead;i++)cells+='<span></span>';
+  for(let d=1;d<=dim;d++){const k=ym+'-'+String(d).padStart(2,'0'),ev=by[k]||[];
+    cells+=`<button type="button" data-cd="${k}" class="${k===today?'t ':''}${k===selD?'sel':''}" aria-label="${d} de ${MESES_L[m-1]}${ev.length?', '+ev.length+(ev.length===1?' data':' datas'):''}">${d}<span class="dots">${ev.slice(0,3).map(e=>`<i style="--c:${col(e.b.color)}"></i>`).join('')}</span></button>`}
+  const list=by[selD]||[];
+  const dd=day(selD);
+  return crumbs([['Início',''],['Calendário','']])+`<div class="calh"><button type="button" class="sm" data-cm="-1" aria-label="Mês anterior">‹</button><h2>${MESES_L[m-1]} ${y}</h2><button type="button" class="sm" data-cm="1" aria-label="Mês seguinte">›</button></div>
+  <div class="cal">${cells}</div>
+  ${!S.calOk?loading('A carregar…'):`<p class="sect">${dd?dd.getDate()+' de '+MESES_L[dd.getMonth()]:''} · ${list.length} ${list.length===1?'data':'datas'}</p>
+  ${list.length?`<ul class="list nextl">${list.map(({b,t,s})=>`<li class="it" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${dd.getDate()}</b><span>${MESES[dd.getMonth()]}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?' · '+esc(s.showTime):''}</p></div></li>`).join('')}</ul>`:'<p class="note">Sem datas neste dia.</p>'}`}
+  <div class="acts" style="margin:14px 0"><button type="button" class="sm" data-a="ics">Exportar para o calendário (.ics)</button></div>
+  <p class="note">Leva as datas dos próximos 12 meses para o calendário do telemóvel ou do computador.</p>`;
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-cd]');if(c){S.calDay=c.dataset.cd;refresh();return}
+  const n=e.target.closest('[data-cm]');if(n){const[y,m]=(S.calYm||ymd(new Date()).slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+Number(n.dataset.cm),1);S.calYm=ymd(d).slice(0,7);S.calDay=null;S.calOk=false;refresh()}
+});
+const icsT=x=>String(x||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+async function exportIcs(){
+  if(!navigator.onLine){toast('Sem ligação');return}
+  try{
+    const a=ymd(new Date()),b=ymd(new Date(Date.now()+364*864e5));
+    const r=(await q(sb.rpc('shows_between',{p_from:a,p_to:b}))).filter(x=>S.filter==='all'||x.agency_id===S.filter);
+    if(!r.length){toast('Não há datas para exportar');return}
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+    const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Roadcase//PT','CALSCALE:GREGORIAN','X-WR-CALNAME:Roadcase'];
+    r.forEach(x=>{const d=x.data||{},dt=String(x.date).replace(/-/g,''),hm=/^\d{1,2}:\d{2}$/.test(d.showTime||'')?d.showTime.padStart(5,'0'):'';
+      L.push('BEGIN:VEVENT','UID:'+x.id+'@roadcase','DTSTAMP:'+stamp);
+      if(hm){const dur=Math.min(+d.durMin||90,600),st=new Date(`${x.date}T${hm}:00`),en=new Date(st.getTime()+dur*6e4);
+        const f=t=>ymd(t).replace(/-/g,'')+'T'+String(t.getHours()).padStart(2,'0')+String(t.getMinutes()).padStart(2,'0')+'00';
+        L.push('DTSTART:'+f(st),'DTEND:'+f(en))}
+      else{const nx=new Date(`${x.date}T00:00:00`);nx.setDate(nx.getDate()+1);L.push('DTSTART;VALUE=DATE:'+dt,'DTEND;VALUE=DATE:'+ymd(nx).replace(/-/g,''))}
+      L.push('SUMMARY:'+icsT(x.band_name+' — '+(d.event||'Data')));
+      const loc=[d.venue,d.address,d.city].filter(Boolean).join(', ');if(loc)L.push('LOCATION:'+icsT(loc));
+      L.push('DESCRIPTION:'+icsT(x.tour_name+'\n'+location.origin+location.pathname+'#s-'+x.band_id+'--'+x.tour_id+'--'+x.id),'END:VEVENT')});
+    L.push('END:VCALENDAR');
+    const blob=new Blob([L.join('\r\n')],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(blob),el=document.createElement('a');
+    el.href=u;el.download='roadcase.ics';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    toast(r.length+(r.length===1?' data exportada':' datas exportadas'));
+  }catch(e){toast('Não foi possível exportar')}
+}
+function vDia(){
+  setCtx(null);
+  if(!S.next&&!S.nextBusy)loadNext();
+  if(!S.next)return crumbs([['Início',''],['O meu dia','']])+loading('A carregar…');
+  const it=S.next[0];
+  if(!it)return crumbs([['Início',''],['O meu dia','']])+'<div class="empty"><h2>Sem datas</h2><p class="note">Não tens datas marcadas para já.</p></div>';
+  const{b,t,s}=it,n=daysTo(s.date),d=day(s.date),maps=url(s.maps);
+  const when=n===0?'Hoje':n===1?'Amanhã':n>1?'Daqui a '+n+' dias':'';
+  const sch=(s.schedule||[]).filter(r=>r&&(r.time||r.t||r.hora)).slice(0,8);
+  return crumbs([['Início',''],['O meu dia','']])+`<div class="dia" style="border-left:5px solid ${col(b.color)}">
+   <span class="k bn">${esc(b.name)}</span><h2>${esc(s.event||'Sem nome')}</h2>
+   <p class="big">${when?esc(when)+' · ':''}${d?d.getDate()+' '+MESES[d.getMonth()]:''}${s.showTime?' · '+esc(s.showTime):''}</p>
+   ${s.venue||s.city?`<p>${esc([s.venue,s.city].filter(Boolean).join(' · '))}</p>`:''}${s.address?`<p class="note">${esc(s.address)}</p>`:''}
+   ${s.parking?`<p class="note">Estacionamento: ${esc(s.parking)}</p>`:''}
+   ${sch.length?`<ul>${sch.map(r=>`<li><b>${esc(r.time||r.t||r.hora)}</b><span>${esc(r.label||r.what||r.title||r.item||r.desc||'')}</span></li>`).join('')}</ul>`:''}
+   <div class="acts">${maps?`<a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">Abrir no mapa</a>`:''}<button type="button" class="sm pri" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}">Folha completa</button></div></div>
+   ${S.next.length>1?`<p class="sect">Depois</p><ul class="list nextl">${S.next.slice(1).map(({b,t,s})=>{const d2=day(s.date);return `<li class="it" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d2?d2.getDate():'–'}</b><span>${d2?MESES[d2.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}</p></div></li>`}).join('')}</ul>`:''}`;
+}
+const FOLD={};
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold)FOLD[d.dataset.fold]=d.open},true);
 function vBand(bid){
   const b=bandOf(bid);
   if(!b)return S.bandsOk?'<p class="note">Banda não encontrada.</p>':loading('A carregar…');
@@ -574,18 +678,19 @@ function vBand(bid){
   return crumbs([['Início',''],[b.name,'']])+
   `<div class="bandHead" style="--c:${col(b.color)}"><h1>${esc(b.name)}</h1>${b.kind==='show'&&b.lineup?`<p>${esc(b.lineup)}</p>`:(S.bandX===bid&&S.xOk&&S.forms.length?`<p>${esc(S.forms.map(f=>f.name).join(' · '))}</p>`:'')}
    ${canWrite?`<div class="acts"><button class="sm" data-a="editBand">Editar ${K('one')} e equipa</button>${canEditAg(b.agency_id)?`<button class="sm" data-go="m-${esc(bid)}">Merch</button>`:''}<button class="sm" data-a="pickShow">+ Data</button></div>`:''}</div>
-  <div class="cols">
-  <section class="box"><h2>Equipa base</h2><p class="note" style="margin-top:0">Entra automaticamente em cada nova data desta banda.</p>
-   ${tabs('base',[['tec','Técnicos',rowsHtml(b.crew,personRow),(b.crew||[]).length],['mus',K('mus'),rowsHtml(b.musicians,personRow),(b.musicians||[]).length]])}</section>
-  <section class="box" id="s-form"><h2>Formações</h2><p class="note" style="margin-top:0">Cada data tem uma formação. ${canWrite?'Só vê uma data quem está na formação dela (os gestores veem todas).':'Vês as datas das formações em que estás.'}</p>
-   ${!S.xOk||S.bandX!==bid?loading('A carregar formações…'):S.forms.length?`<ul class="rows">${S.forms.map(f=>{const n=S.fm.filter(m=>m.formation_id===f.id).length;return `<li><div><span class="v">${esc(f.name)}</span>${canWrite?`<span class="k">${n} ${n===1?'pessoa':'pessoas'}</span>`:''}</div>${canWrite?`<div class="r"><button type="button" class="sm" data-a="editForm" data-id="${esc(f.id)}">Editar</button></div>`:''}</li>`}).join('')}</ul>`:'<p class="note">Sem formações.</p>'}
-   ${canWrite&&S.xOk?'<div class="acts"><button type="button" class="sm" data-a="newForm">+ Formação</button></div>':''}</section>
-  <section class="box"><h2>${K('riders')}</h2><p class="note" style="margin-top:0">Gerais para todas as tours e datas. PDF ou imagem, até 20 MB.</p>${docBox('band',b.riders,bandSlots(),true)}</section>
-  </div>
   <p class="sect">${K('tours')}</p>
   ${canWrite&&S.toursOk&&tours.length?`<div class="acts" style="margin:0 0 8px"><button type="button" class="sm" data-a="newTour2">+ ${K('newTour')}</button></div>`:''}
-  ${!S.toursOk?loading('A carregar tours…'):tours.length?years.map(y=>`<p class="sect">${esc(y)}</p><ul class="list">${tours.filter(t=>(t.year||'Sem ano')===y).map(t=>`<li class="it" data-go="t-${esc(bid)}--${esc(t._id)}" tabindex="0" role="link"><div class="d"><b>${esc(String(t.year||'—').slice(-2))}</b><span>${esc(t.year||'')}</span></div><div><h3>${esc(t.name)}</h3>${t.notes?`<p>${esc(t.notes)}</p>`:''}</div><span class="pill">Abrir</span></li>`).join('')}</ul>`).join(''):
-  `<div class="empty"><h2>Sem ${K('tours').toLowerCase()}</h2><p class="note">${K('emptyTour')}</p>${canWrite?`<button class="pri" data-a="newTour">+ ${K('newTour')}</button>`:''}</div>`}`;
+  ${!S.toursOk?loading('A carregar tours…'):tours.length?years.map(y=>`<p class="sect">${esc(y)}</p><ul class="list">${tours.filter(t=>(t.year||'Sem ano')===y).map(t=>`<li class="it" data-go="t-${esc(bid)}--${esc(t._id)}" tabindex="0" role="link">${tourCard(t)}</li>`).join('')}</ul>`).join(''):
+  `<div class="empty"><h2>Sem ${K('tours').toLowerCase()}</h2><p class="note">${K('emptyTour')}</p>${canWrite?`<button class="pri" data-a="newTour">+ ${K('newTour')}</button>`:''}</div>`}
+  <div class="cols">
+  <section class="box fold"><details data-fold="eq" ${FOLD.eq?'open':''}><summary><h2>Equipa base</h2><span class="cnt">${(b.crew||[]).length+(b.musicians||[]).length} ${(b.crew||[]).length+(b.musicians||[]).length===1?'pessoa':'pessoas'}</span></summary><p class="note" style="margin-top:0">Entra automaticamente em cada nova data desta banda.</p>
+   ${tabs('base',[['tec','Técnicos',rowsHtml(b.crew,personRow),(b.crew||[]).length],['mus',K('mus'),rowsHtml(b.musicians,personRow),(b.musicians||[]).length]])}</details></section>
+  <section class="box fold" id="s-form"><details data-fold="fm" ${FOLD.fm?'open':''}><summary><h2>Formações</h2><span class="cnt">${S.xOk&&S.bandX===bid?S.forms.length:'…'}</span></summary><p class="note" style="margin-top:0">Cada data tem uma formação. ${canWrite?'Só vê uma data quem está na formação dela (os gestores veem todas).':'Vês as datas das formações em que estás.'}</p>
+   ${!S.xOk||S.bandX!==bid?loading('A carregar formações…'):S.forms.length?`<ul class="rows">${S.forms.map(f=>{const n=S.fm.filter(m=>m.formation_id===f.id).length;return `<li><div><span class="v">${esc(f.name)}</span>${canWrite?`<span class="k">${n} ${n===1?'pessoa':'pessoas'}</span>`:''}</div>${canWrite?`<div class="r"><button type="button" class="sm" data-a="editForm" data-id="${esc(f.id)}">Editar</button></div>`:''}</li>`}).join('')}</ul>`:'<p class="note">Sem formações.</p>'}
+   ${canWrite&&S.xOk?'<div class="acts"><button type="button" class="sm" data-a="newForm">+ Formação</button></div>':''}</details></section>
+  <section class="box fold"><details data-fold="rd" ${FOLD.rd?'open':''}><summary><h2>${K('riders')}</h2><span class="cnt">${(()=>{const sl=bandSlots(),m=b.riders||{};const n=sl.filter(([k])=>okPath(m[k])).length+(Array.isArray(m.extra)?m.extra.filter(okPath).length:0);return n?n+(n===1?' ficheiro':' ficheiros'):'vazio'})()}</span></summary><p class="note" style="margin-top:0">Gerais para todas as tours e datas. PDF ou imagem, até 20 MB.</p>${docBox('band',b.riders,bandSlots(),true)}</details></section>
+  </div>
+`;
 }
 function vTour(bid,tid){
   const b=bandOf(bid);if(!b)return S.bandsOk?'<p class="note">Banda não encontrada.</p>':loading('A carregar…');
@@ -597,10 +702,11 @@ function vTour(bid,tid){
   const up=sorted.filter(s=>(daysTo(s.date)??0)>=0),past=sorted.filter(s=>(daysTo(s.date)??0)<0).reverse();
   const item=s=>{const d=day(s.date),n=daysTo(s.date);
     const pill=n==null?'':n===0?'<span class="pill hot">Hoje</span>':n===1?'<span class="pill hot">Amanhã</span>':n>1?`<span class="pill">daqui a ${n} dias</span>`:'<span class="pill">feito</span>';
-    return `<li class="it ${n<0?'past':''}" data-go="s-${esc(bid)}--${esc(tid)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||s.address||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${s.lineup?' · '+esc(s.lineup):''}</p></div>${pill}</li>`};
+    return `<li class="it ${n<0?'past':''}" data-q="${esc(((s.event||'')+' '+(s.city||'')+' '+(s.venue||'')+' '+(s.address||'')).toLowerCase())}" data-go="s-${esc(bid)}--${esc(tid)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||s.address||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${s.lineup?' · '+esc(s.lineup):''}</p></div>${pill}</li>`};
   const add=canWrite?'<li class="it newrow" data-a="newShow" tabindex="0" role="button">+ Adicionar data</li>':'';
   return crumbs([['Início',''],[b.name,'b-'+bid],[t.name,'']])+
-  `<div class="head"><div><h1>${esc(t.name)}</h1><span class="note">${esc(b.name)} · ${esc(t.year||'')} · ${sorted.length} ${sorted.length===1?'data':'datas'}</span></div><div class="acts" style="margin:0">${canWrite&&sample?'<button class="sm pri" data-a="import">Importar roadbook</button>':''}${canWrite?`<button class="sm" data-a="editTour">Editar ${K('tour').toLowerCase()}</button>`:''}</div></div>
+  `<div class="head"><div><h1>${esc(t.name)}</h1><span class="note">${esc(b.name)} · ${esc(t.year||'')} · ${sorted.length} ${sorted.length===1?'data':'datas'}</span></div><div class="acts" style="margin:0">${canWrite&&sample?'<button class="sm pri" data-a="import">Importar roadbook</button>':''}${canWrite?`<button class="sm" data-a="editTour">Editar ${K('tour').toLowerCase()}</button><button class="sm" data-a="dupTour">Duplicar</button>`:''}</div></div>
+  ${S.showsOk&&sorted.length>=6?qBox('Pesquisar data, cidade ou sala'):''}
   ${!S.showsOk?loading('A carregar datas…'):`<p class="sect">Próximas · ${up.length}</p><ul class="list">${up.map(item).join('')}${add}</ul>${past.length?`<p class="sect">Já feitas · ${past.length}</p><ul class="list">${past.map(item).join('')}</ul>`:''}`}`;
 }
 function rowsHtml(list,fn){return list&&list.length?`<ul class="rows">${list.map(fn).join('')}</ul>`:'<p class="note">Nada registado.</p>'}
@@ -610,7 +716,7 @@ function docBox(scope,map,slots,edit){
   const ex=Array.isArray(map&&map.extra)?map.extra.filter(okPath):[];const ed=edit&&assets&&canWrite;
   return `<div class="docs">${slots.map(([k,l])=>{const d=map&&okPath(map[k])?map[k]:null;
     return `<div class="doc${d?' has':''}"><span class="k">${l}</span>${d?`<button type="button" class="v dn linkish" data-open="${esc(d.path)}">${esc(d.name||'ficheiro')}</button><span class="k">${fmtSize(d.size)}${d.at?' · '+esc(d.at.slice(0,10).split('-').reverse().join('/')):''}</span>`:'<span class="k">Sem ficheiro</span>'}
-    <div class="r">${d?`<button type="button" class="sm" data-open="${esc(d.path)}">Abrir</button>`:''}${edit&&assets&&canWrite?`<button class="sm${d?'':' pri'}" data-up="${scope}:${k}">${d?'Substituir':'Carregar'}</button>${d?`<button class="sm danger" data-rm="${scope}:${k}">Remover</button>`:''}`:''}</div></div>`}).join('')}</div>${ex.length||ed?`<div class="xfiles"><p class="sub">Outros ficheiros${ex.length?` · ${ex.length}`:''}</p>${ex.length?`<ul class="rows">${ex.map(d=>`<li><div><button type="button" class="v dn linkish" data-open="${esc(d.path)}">${esc(d.name||'ficheiro')}</button><span class="k">${fmtSize(d.size)}${d.at?' · '+esc(d.at.slice(0,10).split('-').reverse().join('/')):''}</span></div>
+    <div class="r">${d?`<button type="button" class="sm" data-open="${esc(d.path)}">Abrir</button>`:''}${edit&&assets&&canWrite?`<button class="sm" data-up="${scope}:${k}">${d?'Substituir':'Carregar'}</button>${d?`<button class="sm danger" data-rm="${scope}:${k}">Remover</button>`:''}`:''}</div></div>`}).join('')}</div>${ex.length||ed?`<div class="xfiles"><p class="sub">Outros ficheiros${ex.length?` · ${ex.length}`:''}</p>${ex.length?`<ul class="rows">${ex.map(d=>`<li><div><button type="button" class="v dn linkish" data-open="${esc(d.path)}">${esc(d.name||'ficheiro')}</button><span class="k">${fmtSize(d.size)}${d.at?' · '+esc(d.at.slice(0,10).split('-').reverse().join('/')):''}</span></div>
       <div class="r"><button type="button" class="sm" data-open="${esc(d.path)}">Abrir</button>${ed?`<button type="button" class="sm danger" data-rm="${scope}:extra:${esc(d.path)}">Remover</button>`:''}</div></li>`).join('')}</ul>`:(ed?'<p class="note" style="margin:4px 0 8px">Plantas, mapas de palco, listas de material, autorizações, horários de outros… qualquer tipo de ficheiro.</p>':'')}
     ${ed?`<button type="button" class="sm" data-up="${scope}:+extra">+ Anexar ficheiros</button>`:''}</div>`:''}`;
 }
@@ -684,6 +790,8 @@ function parse(){
   if(h.startsWith('s-')){const[b,t,s]=h.slice(2).split('--');return{v:'show',b,t,s}}
   if(h.startsWith('m-'))return{v:'merch',b:h.slice(2)};
   if(h==='equipa')return{v:'team'};
+  if(h==='cal')return{v:'cal'};
+  if(h==='dia')return{v:'dia'};
   return{v:'bands'};
 }
 /* Faixa da conta de teste */
@@ -718,8 +826,9 @@ function route(){
   if(!S.ag){setCtx(null);app.innerHTML=vNoAgency();renderSide();return}
   if(path.b){const bb=bandOf(path.b);if(bb&&bb.agency_id!==S.ag)applyCtx(bb.agency_id)}
   curKind=(path.b&&bandOf(path.b)||{}).kind||'band';updBadge();
-  app.innerHTML=path.v==='team'?vTeam():path.v==='merch'?vMerch(path.b):path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands();
-  renderSide();
+  if(S.qk!==location.hash){S.qk=location.hash;S.q=''}
+  app.innerHTML=path.v==='team'?vTeam():path.v==='cal'?vCal():path.v==='dia'?vDia():path.v==='merch'?vMerch(path.b):path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands();
+  renderSide();applyQ();
 }
 
 /* ---------- Editores ---------- */
@@ -799,6 +908,22 @@ async function editTour(bid,t){
     const row={band_id:bid,agency_id:S.ag,name:o.name,year:o.year,notes:o.notes};if(S.forms.length)row.needs=needs;
     write(()=>t?sb.from('tours').update(row).eq('id',t._id).select().single():sb.from('tours').insert(row).select().single(),r=>{location.hash=`t-${bid}--${r?r.id:''}`})},
   t?()=>{if(S.shows.length){toast('Apaga primeiro as datas desta '+K('tour').toLowerCase());return}write(()=>sb.from('tours').delete().eq('id',t._id),()=>{location.hash='b-'+bid})}:null);
+}
+function dupTour(bid,t){
+  if(!t)return;const n=S.shows.length;
+  modal(`<h2>Duplicar ${K('tour').toLowerCase()}</h2><div class="g">${inp('name','Nome da cópia',t.name+' (cópia)','text',1)}${inp('year','Ano',t.year||new Date().getFullYear(),'number',1)}</div>
+  ${n?`<label class="ckrow"><input type="checkbox" name="cp" checked><span><b>Copiar também as ${n} ${n===1?'data':'datas'}</b><span class="k">Sem ficheiros nem checklists. Podes ajustar cada data depois.</span></span></label>`:'<p class="note">Esta tour ainda não tem datas. Copia-se só a tour.</p>'}`,
+  f=>{const name=val(f,'name');if(!name)return;const cp=f.elements.cp&&f.elements.cp.checked,year=+val(f,'year')||new Date().getFullYear();
+    write(async()=>{
+      const row={band_id:bid,agency_id:S.ag,name,year,notes:t.notes||''};if(t.needs)row.needs=t.needs;
+      const nt=await q(sb.from('tours').insert(row).select().single());
+      if(cp&&S.shows.length){
+        const rows=S.shows.map(sh=>{const d=JSON.parse(JSON.stringify(sh));const fid=d.formation_id,bil=d.billing_entity_id||null,date=d.date||null;
+          ['_id','_sections','formation_id','billing_entity_id','docs','checks'].forEach(k=>delete d[k]);
+          return{tour_id:nt.id,band_id:bid,agency_id:S.ag,formation_id:fid,billing_entity_id:bil,date,data:d}});
+        await q(sb.from('shows').insert(rows));
+      }
+      return{data:nt}},r=>{toast('Tour duplicada');location.hash=`t-${bid}--${r?r.id:''}`})});
 }
 /* ---------- Formações ---------- */
 async function editForm(fm){
@@ -988,6 +1113,8 @@ function act(el){
   if(a==='newForm')editForm(null);
   if(a==='editForm')editForm(S.forms.find(x=>x.id===el.dataset.id));
   if(a==='editTour')editTour(path.b,tourOf(path.t));
+  if(a==='dupTour')dupTour(path.b,tourOf(path.t));
+  if(a==='ics')exportIcs();
   if(a==='newShow')editShow(null,true);
   if(a==='pickShow')pickTourForShow(path.b);
   if(a==='newTour2')editTour(path.b,null);
@@ -1655,7 +1782,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v32';
+const APPV='v33';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
