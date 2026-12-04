@@ -305,7 +305,13 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
 .rad input:checked+span{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
 .rad input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
 .bandpick{display:grid;gap:6px;margin-top:8px}
-#acct{padding:0;width:42px;display:grid;place-items:center}#acct[hidden],#inst[hidden]{display:none}
+#acct,#bell{padding:0;width:42px;display:grid;place-items:center}#acct[hidden],#bell[hidden],#inst[hidden]{display:none}
+#bell{position:relative}#bellN{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/17px system-ui,sans-serif;font-style:normal;text-align:center;pointer-events:none}#bellN[hidden]{display:none}
+.nt{display:grid;gap:0;margin:2px 0 8px}.nt-i{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 14px;color:var(--ink);font:inherit;cursor:pointer}
+.nt-i:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}.nt-d{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:transparent;border:1.5px solid var(--line)}.nt-i.un .nt-d{background:var(--red);border-color:var(--red)}
+.nt-t{display:grid;gap:2px;min-width:0}.nt-t b{font-size:15px}.nt-t span{font-size:14px;color:var(--mute);overflow-wrap:anywhere}.nt-t small{font-size:12px;color:var(--mute)}
+.nt-e{padding:22px 14px;text-align:center;color:var(--mute)}
+.hlp{margin:0 14px 8px;border-bottom:1px solid var(--line)}.hlp summary{cursor:pointer;padding:10px 0;font-weight:600}.hlp p{margin:0 0 10px;font-size:14px;color:var(--mute)}
 @media(max-width:480px){.bar .cl{display:none}.bar{gap:6px}.bar select{max-width:118px}}
 .agf{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin-bottom:4px}
 .agf button{flex:none;min-height:38px;border-radius:20px;border:1.5px solid var(--line);background:var(--panel);font-size:14px;padding:0 14px}
@@ -356,6 +362,7 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
   <select id="role" aria-label="Perfil" hidden><option value="art">Artista</option><option value="tec">Técnico</option><option value="prod">Produção</option></select>
   <span class="badge" id="ro" hidden>Consulta</span>
   <button id="inst" type="button" hidden title="Instalar o Roadcase como app no computador">Instalar app</button>
+  <button id="bell" type="button" hidden aria-label="Mensagens" title="Mensagens"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><i id="bellN" hidden></i></button>
   <button id="acct" type="button" hidden aria-label="Conta e agência" title="Conta e agência"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </header>
 <div id="tstb" role="status" hidden></div>
@@ -1061,7 +1068,7 @@ async function deleteAccountFlow(){
     if(t.dataset.d==='go'){t.disabled=true;t.textContent='A apagar…';
       try{for(const a of gone){const top=await sb.storage.from('files').list(a.id,{limit:1000});for(const f of (top.data||[])){if(f.id){await sb.storage.from('files').remove([a.id+'/'+f.name]).catch(()=>{});continue}const sub=await sb.storage.from('files').list(a.id+'/'+f.name,{limit:1000});if(sub.data&&sub.data.length)await sb.storage.from('files').remove(sub.data.map(x=>a.id+'/'+f.name+'/'+x.name)).catch(()=>{})}}
         await q(sb.rpc('delete_my_account'));await sb.auth.signOut().catch(()=>{});ocClear();S.offAt=0;offBar();
-        authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;$('#ovl').innerHTML='';location.hash='';route();toast('Conta apagada')}
+        authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#bell').hidden=true;S.nt=[];$('#role').hidden=true;$('#ro').hidden=true;$('#ovl').innerHTML='';location.hash='';route();toast('Conta apagada')}
       catch(err){body.innerHTML=`<p class="warn">${esc((err&&err.message)||'Erro ao apagar a conta')}</p><button type="button" class="mi" data-d="close">Fechar</button>`}}});
 }
 
@@ -1097,7 +1104,7 @@ async function softRefresh(){
   try{
     if(!navigator.onLine){toast('Sem ligação');return}
     invalidate();S.teamOk=false;S.mx=null;
-    await loadBands().catch(()=>{});
+    await loadBands().catch(()=>{});loadInbox();
     route();
     toast('Atualizado');
   }catch(e){toast('Não foi possível atualizar')}
@@ -1270,10 +1277,10 @@ $('#fileIn').addEventListener('change',async e=>{
     if(extra){const metas=[];for(const f of files)metas.push(await up(f));
       const list=[...(Array.isArray(tg.map.extra)?tg.map.extra.filter(okPath):[]),...metas];
       if(tg.ed){ED.docs.extra=list;renderEdDocs();toast('Ficheiros prontos — guarda a data');return}
-      await saveTarget(tg,'extra',list);toast(metas.length>1?metas.length+' ficheiros anexados':'Ficheiro anexado');return}
+      await saveTarget(tg,'extra',list);sb.rpc('inbox_files',{p_band:bidUp,p_count:metas.length}).then(()=>{},()=>{});toast(metas.length>1?metas.length+' ficheiros anexados':'Ficheiro anexado');return}
     const meta=await up(files[0]);const old=tg.map[slot];
     if(tg.ed){ED.docs[slot]=meta;if(okPath(old))ED.del.push(old.path);renderEdDocs();toast('Ficheiro pronto — guarda a data');return}
-    await saveTarget(tg,slot,meta);
+    await saveTarget(tg,slot,meta);sb.rpc('inbox_files',{p_band:bidUp,p_count:1}).then(()=>{},()=>{});
     if(okPath(old))sb.storage.from('files').remove([old.path]).catch(()=>{});
     toast('Ficheiro guardado');
   }catch(err){toast('Erro ao carregar'+(err&&err.message?': '+err.message:''))}
@@ -1544,7 +1551,7 @@ async function loadAgencies(){
   try{localStorage.setItem(OC_USER,JSON.stringify({id:S.me.id,email:S.me.email}))}catch(_){}
   const [ags,mems]=await Promise.all([qc('ags',()=>sb.from('agencies').select('*').order('name')),qc('mems',()=>sb.from('members').select('*').eq('user_id',S.me.id))]);
   S.agencies=ags.map(a=>({...a,_mem:mems.find(m=>m.agency_id===a.id)}));
-  S.isPA=false;S.areq=null;S.paN=0;S.tst=null;
+  S.isPA=false;S.areq=null;S.paN=0;S.tst=null;S.nt=S.nt||[];
   try{S.isPA=!!await q(sb.rpc('is_platform_admin'))}catch(_){}
   try{const r=await q(sb.from('agency_requests').select('id,name,status,created_at').order('created_at',{ascending:false}).limit(1));S.areq=r[0]||null}catch(_){}
   try{const r=await q(sb.from('test_accounts').select('agency_id,status,created_at,expires_at,last_reset_at').limit(1));S.tst=r[0]||null}catch(_){}
@@ -1567,7 +1574,7 @@ function applyCtx(id){
   if(canWrite){role=PROFILES.some(x=>x[0]===rolePref)?rolePref:'prod'}else{role=S.mem?.profile||'art'}
   $('#role').value=role;$('#role').hidden=!canWrite||!id;
   const ro=$('#ro');ro.hidden=canWrite||!id;ro.textContent='Consulta · '+(PROFILES.find(x=>x[0]===role)||[,'',''])[2];
-  $('#acct').hidden=false;
+  $('#acct').hidden=false;$('#bell').hidden=false;loadInbox();
 }
 // Filtro da página inicial: 'all' ou id de uma agência. Volta sempre à lista de bandas.
 async function setAgency(id){
@@ -1608,6 +1615,48 @@ function dataMenu(){
     if(d==='exp'){$('#ovl').innerHTML='';exportBackup()}});
   ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 }
+async function loadInbox(){
+  if(!S.me||!navigator.onLine)return;
+  try{S.nt=await q(sb.from('notifications').select('id,kind,title,body,url,created_at,read_at').order('created_at',{ascending:false}).limit(60))}catch(_){return}
+  updBell();
+}
+function updBell(){
+  const n=(S.nt||[]).filter(x=>!x.read_at).length,b=$('#bellN');if(!b)return;
+  b.hidden=!n;b.textContent=n>9?'9+':String(n);
+  const bb=$('#bell');if(bb)bb.setAttribute('aria-label',n?`Mensagens (${n} por ler)`:'Mensagens');
+}
+const NT_AGO=x=>{const m=Math.round((Date.now()-new Date(x))/6e4);if(m<1)return 'agora';if(m<60)return 'há '+m+' min';const h=Math.round(m/60);if(h<24)return 'há '+h+' h';const d=Math.round(h/24);return 'há '+d+(d===1?' dia':' dias')};
+const FAQ=[
+ ['Como instalo a app?','No telemóvel: abre no navegador e usa "Adicionar ao ecrã principal" (iPhone: Partilhar → Adicionar ao ecrã principal). No computador: botão "Instalar app" no topo, ou o ícone de instalar na barra de endereço do Chrome ou Edge.'],
+ ['Como recebo notificações?','Em Conta → "Ativar notificações neste dispositivo". Só recebes avisos das formações a que pertences.'],
+ ['Não vejo uma data ou um ficheiro','Cada pessoa vê o que a agência lhe permite. Pede ao administrador para rever o teu acesso à secção em falta.'],
+ ['Posso usar a app sem internet?','Sim, em modo de consulta. Depois de abrires a app com ligação, os dados carregados ficam disponíveis. Só podes editar com internet.'],
+ ['A atualização não aparece','Puxa a página para baixo para atualizar. Se continuar igual, fecha e abre a app.']];
+function inboxSheet(){
+  const l=S.nt||[],un=l.filter(x=>!x.read_at).length;
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Mensagens">
+    <div class="mhead"><div><b>Mensagens</b><span class="k">${un?un+(un===1?' por ler':' por ler'):'Tudo lido'}</span></div></div>
+    ${l.length?`<div class="nt">${l.map(x=>`<button type="button" class="nt-i${x.read_at?'':' un'}" data-nt="${esc(x.id)}" data-u="${esc(x.url||'')}"><span class="nt-d" aria-hidden="true"></span><span class="nt-t"><b>${esc(x.title)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<small>${NT_AGO(x.created_at)}</small></span></button>`).join('')}</div>`:'<p class="nt-e">Ainda não tens mensagens. Quando uma agência atualizar datas, tours ou ficheiros, aparece aqui.</p>'}
+    ${un?'<button type="button" class="mi" data-nt="all">Marcar tudo como lido</button>':''}
+    <p class="sub" style="margin:10px 14px 4px">Ajuda</p>
+    ${FAQ.map(f=>`<details class="hlp"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}
+    <a class="mi" style="text-decoration:none;display:block" href="mailto:roadcaseapp@gmail.com?subject=${encodeURIComponent('Dúvida sobre a Roadcase')}">Falar com a Roadcase por email</a>
+    <button type="button" class="mi" data-nt="close">Fechar</button></div></div>`;
+  const ov=$('#ovl .ov');
+  ov.addEventListener('click',async e=>{
+    if(e.target===ov){closeMenu();return}
+    const b=e.target.closest('[data-nt]');if(!b)return;const k=b.dataset.nt;
+    if(k==='close'){closeMenu();return}
+    try{
+      if(k==='all'){await q(sb.rpc('inbox_mark_read',{p_ids:null}));S.nt.forEach(x=>x.read_at=x.read_at||new Date().toISOString());updBell();inboxSheet();return}
+      const it=S.nt.find(x=>x.id===k);
+      if(it&&!it.read_at){it.read_at=new Date().toISOString();updBell();q(sb.rpc('inbox_mark_read',{p_ids:[k]})).catch(()=>{})}
+      const u=b.dataset.u;closeMenu();if(u&&/^#[A-Za-z0-9_-]{1,200}$/.test(u))location.hash=u.slice(1);
+    }catch(err){toast('Não foi possível atualizar')}
+  });
+}
+$('#bell').addEventListener('click',()=>{const before=(S.nt||[]).map(x=>x.id+!!x.read_at).join();inboxSheet();loadInbox().then(()=>{if($('#ovl [aria-label=Mensagens]')&&!$('#ovl .hlp[open]')&&before!==(S.nt||[]).map(x=>x.id+!!x.read_at).join())inboxSheet()})});
+setInterval(()=>{if(document.visibilityState==='visible')loadInbox()},90000);
 function acctMenu(){
   const multi=S.agencies.length>1;
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Conta">
@@ -1676,6 +1725,7 @@ async function platformPanel(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet pnl" role="dialog" aria-label="Acessos e pedidos">
    <div class="pa-head"><div><h2>Acessos e pedidos</h2><p class="pa-sub">Só tu vês isto</p></div><button type="button" class="pa-x" data-ap="close" aria-label="Fechar">✕</button></div>
    <div class="pa-stats"><span><b>${o.requests.length}</b> ${o.requests.length===1?'pedido':'pedidos'}</span><span><b>${o.agencies.length}</b> ${o.agencies.length===1?'agência':'agências'}</span><span><b>${nPeople}</b> ${nPeople===1?'pessoa':'pessoas'}</span>${nTest?`<span><b>${nTest}</b> ${nTest===1?'teste ativo':'testes ativos'}</span>`:''}</div>
+   <section class="pa-sec"><h3>Aviso a todos</h3><form class="pa-card" id="bcf" style="padding:12px;display:grid;gap:8px"><input name="t" maxlength="80" placeholder="Título (ex. Novidade na app)" required><textarea name="b" maxlength="400" rows="2" placeholder="Mensagem (opcional)"></textarea><button type="submit" class="pa-act" style="justify-self:end">Enviar a todos</button></form></section>
    <section class="pa-sec"><h3>Pedidos de agência</h3>
     ${o.requests.length?o.requests.map(r=>`<div class="pa-req"><div><b>${esc(r.name)}</b><small>${esc(r.email)} · ${D(r.created_at)}</small></div><div class="pa-btns"><button type="button" class="sm pri" data-ap="ok" data-id="${esc(r.id)}">Aprovar</button><button type="button" class="sm" data-ap="no" data-id="${esc(r.id)}">Recusar</button></div></div>`).join(''):'<p class="pa-empty">Sem pedidos pendentes.</p>'}</section>
    <section class="pa-sec"><h3>Agências e acessos</h3>
@@ -1685,6 +1735,13 @@ async function platformPanel(){
    ${o.loose.length?`<section class="pa-sec"><h3>Contas sem agência</h3><ul class="pa-list pa-card">${o.loose.map(u=>`<li class="pa-row"><span class="pa-av" aria-hidden="true">${ini(u.email)}</span><span class="pa-tx"><b>${esc(u.email)}</b><small>Criada a ${D(u.created_at)}${u.confirmed?'':' · email por confirmar'}</small></span></li>`).join('')}</ul></section>`:''}
    </div></div>`;
   const ov=$('#ovl .ov');
+  ov.addEventListener('submit',async e=>{const f=e.target.closest('#bcf');if(!f)return;e.preventDefault();
+    const btn=f.querySelector('button');
+    if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Confirmar envio';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.sure;btn.textContent='Enviar a todos'}},4000);return}
+    btn.disabled=true;
+    try{const n=await q(sb.rpc('platform_broadcast',{p_title:f.t.value,p_body:f.b.value}));toast('Aviso enviado a '+n+(n===1?' pessoa':' pessoas'));f.reset();delete btn.dataset.sure;btn.textContent='Enviar a todos'}
+    catch(er){toast('Erro: '+(er.message||''))}
+    btn.disabled=false});
   ov.addEventListener('click',async e=>{if(e.target===ov){closeMenu();loadAgencies();return}
     const b=e.target.closest('[data-ap]');if(!b)return;const a=b.dataset.ap;
     if(a==='close'){closeMenu();loadAgencies();return}
