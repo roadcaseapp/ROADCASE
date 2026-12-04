@@ -266,7 +266,7 @@ textarea.grow{min-height:44px;resize:none;overflow:hidden;overflow-wrap:anywhere
 .case{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .5s ease-out}
 .case.hold{transform:scale(.96)}
 .sheetov{align-items:flex-end;padding:0}
-.msheet{border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:min(520px,100%)}
+.msheet{border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:min(520px,100%);max-height:calc(100vh - 16px - env(safe-area-inset-top,0px));max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:601px){.sheetov{align-items:center}.msheet{border-radius:12px}}
 .mhead{display:flex;gap:12px;align-items:center;padding:4px 4px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
 .mhead .sq{width:40px;height:40px;border-radius:8px;background:var(--c);flex:none}
@@ -1649,21 +1649,36 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
+const APPV='v31';
+function helpSheet(){
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
+    <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
+    ${FAQ.map(f=>`<details class="hlp"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}
+    <a class="mi" style="text-decoration:none;display:block" href="mailto:roadcaseapp@gmail.com?subject=${encodeURIComponent('Dúvida sobre a Roadcase')}">Falar com a Roadcase por email</a>
+    <button type="button" class="mi" data-nh="back">Voltar às mensagens</button>
+    <button type="button" class="mi" data-nh="close">Fechar</button>
+    <p class="note" style="margin:8px 14px 0;text-align:center">Roadcase ${APPV}</p></div></div>`;
+  const ov=$('#ovl .ov');
+  ov.addEventListener('click',e=>{
+    if(e.target===ov){closeMenu();return}
+    const b=e.target.closest('[data-nh]');if(!b)return;
+    if(b.dataset.nh==='back')inboxSheet();else closeMenu();
+  });
+}
 function inboxSheet(){
   const l=S.nt||[],un=l.filter(x=>!x.read_at).length;
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Mensagens">
     <div class="mhead"><div><b>Mensagens</b><span class="k">${un?un+(un===1?' por ler':' por ler'):'Tudo lido'}</span></div></div>
     ${l.length?`<div class="nt">${l.map(x=>`<button type="button" class="nt-i${x.read_at?'':' un'}" data-nt="${esc(x.id)}" data-u="${esc(x.url||'')}"><span class="nt-d" aria-hidden="true"></span><span class="nt-t"><b>${esc(x.title)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<small>${NT_AGO(x.created_at)}</small></span></button>`).join('')}</div>`:'<p class="nt-e">Ainda não tens mensagens. Quando uma agência atualizar datas, tours ou ficheiros, aparece aqui.</p>'}
     ${un?'<button type="button" class="mi" data-nt="all">Marcar tudo como lido</button>':''}
-    <p class="sub" style="margin:10px 14px 4px">Ajuda</p>
-    ${FAQ.map(f=>`<details class="hlp"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}
-    <a class="mi" style="text-decoration:none;display:block" href="mailto:roadcaseapp@gmail.com?subject=${encodeURIComponent('Dúvida sobre a Roadcase')}">Falar com a Roadcase por email</a>
+    <button type="button" class="mi" data-nt="help">Ajuda</button>
     <button type="button" class="mi" data-nt="close">Fechar</button></div></div>`;
   const ov=$('#ovl .ov');
   ov.addEventListener('click',async e=>{
     if(e.target===ov){closeMenu();return}
     const b=e.target.closest('[data-nt]');if(!b)return;const k=b.dataset.nt;
     if(k==='close'){closeMenu();return}
+    if(k==='help'){helpSheet();return}
     try{
       if(k==='all'){await q(sb.rpc('inbox_mark_read',{p_ids:null}));S.nt.forEach(x=>x.read_at=x.read_at||new Date().toISOString());updBell();inboxSheet();return}
       const it=S.nt.find(x=>x.id===k);
