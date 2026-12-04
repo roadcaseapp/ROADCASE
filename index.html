@@ -48,6 +48,7 @@ main{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:4px 0 14px}
 .head h1{font-size:clamp(36px,8vw,52px)}
 .sect{font-size:15px;color:var(--mute);margin:22px 0 8px;font-weight:700}
+#ovl .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0}#ovl .prow .pw1{overflow-wrap:anywhere;font-size:14px}
 /* ---------- Portátil / ecrã largo: barra lateral + 2 colunas (telemóvel não muda) ---------- */
 #side{display:none}
 @media (min-width:1100px){
@@ -1598,13 +1599,22 @@ async function platformPanel(){
    <p class="sect" style="margin:8px 14px">Pedidos de agência (${o.requests.length})</p>
    ${o.requests.length?o.requests.map(r=>`<div class="mi" style="display:block"><b>${esc(r.name)}</b><div class="note" style="margin:2px 0 8px">${esc(r.email)} · ${D(r.created_at)}</div><div class="acts"><button type="button" class="sm pri" data-ap="ok" data-id="${esc(r.id)}">Aprovar</button><button type="button" class="sm danger" data-ap="no" data-id="${esc(r.id)}">Recusar</button></div></div>`).join(''):'<p class="note" style="padding:0 14px">Sem pedidos pendentes.</p>'}
    <p class="sect" style="margin:14px 14px 8px">Agências e quem tem acesso</p>
-   ${o.agencies.map(a=>`<div class="mi" style="display:block"><b>${esc(a.name)}</b> <span class="note">· ${a.members.length} ${a.members.length===1?'pessoa':'pessoas'}</span>${a.members.map(m=>`<div class="note" style="margin:2px 0">${esc(m.email||'—')} · ${esc(roleL[m.role]||m.role)}</div>`).join('')}</div>`).join('')||'<p class="note" style="padding:0 14px">Ainda não há agências.</p>'}
+   ${o.agencies.map(a=>`<div class="mi" style="display:block"><b>${esc(a.name)}</b> <span class="note">· ${a.members.length} ${a.members.length===1?'pessoa':'pessoas'}</span>
+     ${a.members.map(m=>`<div class="prow"><span class="pw1">${esc(m.email||'—')}<span class="note"> · ${esc(roleL[m.role]||m.role)}${m.name?' · '+esc(m.name):''}</span></span>${m.user_id===S.me.id?'':`<button type="button" class="sm danger" data-ap="rm" data-ag="${esc(a.id)}" data-u="${esc(m.user_id)}" aria-label="Retirar acesso a ${esc(m.email||'')}">Retirar</button>`}</div>`).join('')}
+     ${(a.invites||[]).map(i=>`<div class="prow"><span class="pw1">${esc(i.email)}<span class="note"> · convite pendente (${esc(roleL[i.role]||i.role)})</span></span><button type="button" class="sm danger" data-ap="rmi" data-id="${esc(i.id)}" aria-label="Cancelar convite a ${esc(i.email)}">Cancelar</button></div>`).join('')}</div>`).join('')||'<p class="note" style="padding:0 14px">Ainda não há agências.</p>'}
    ${o.loose.length?`<p class="sect" style="margin:14px 14px 8px">Contas sem agência (${o.loose.length})</p>${o.loose.map(u=>`<div class="mi" style="display:block"><div class="note" style="margin:2px 0">${esc(u.email)} · ${D(u.created_at)}${u.confirmed?'':' · email por confirmar'}</div></div>`).join('')}`:''}
    <button type="button" class="mi" data-ap="close">Fechar</button></div></div>`;
   const ov=$('#ovl .ov');
   ov.addEventListener('click',async e=>{if(e.target===ov){closeMenu();return}
     const b=e.target.closest('[data-ap]');if(!b)return;const a=b.dataset.ap;
     if(a==='close'){closeMenu();loadAgencies();return}
+    if(a==='rm'||a==='rmi'){
+      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=a==='rm'?'Retirar':'Cancelar'}},4000);return}
+      b.disabled=true;
+      try{if(a==='rm')await q(sb.rpc('platform_remove_member',{p_agency:b.dataset.ag,p_user:b.dataset.u}));else await q(sb.rpc('platform_remove_invite',{p_id:b.dataset.id}));
+        toast(a==='rm'?'Acesso retirado':'Convite cancelado');await loadAgencies();platformPanel()}
+      catch(er){const t=String(er.message||'');toast(/pelo menos um admin/i.test(t)?'A agência precisa de pelo menos um admin':'Erro: '+t);b.disabled=false}
+      return}
     b.disabled=true;
     try{await q(sb.rpc('decide_agency_request',{p_id:b.dataset.id,p_approve:a==='ok'}));toast(a==='ok'?'Agência aprovada e criada':'Pedido recusado');await loadAgencies();platformPanel()}
     catch(er){toast('Erro: '+(er.message||''));b.disabled=false}});

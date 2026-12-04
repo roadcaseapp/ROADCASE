@@ -1155,3 +1155,45 @@ revoke all on function public.is_platform_admin(), public.request_agency(text), 
   public.platform_overview(), public.can_create_agency(), public.create_agency(text) from public, anon;
 grant execute on function public.is_platform_admin(), public.request_agency(text), public.decide_agency_request(uuid,boolean),
   public.platform_overview(), public.can_create_agency(), public.create_agency(text) to authenticated;
+
+-- Visão geral com ids (para retirar acesso) e convites pendentes de cada agência
+create or replace function public.platform_overview() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare out jsonb;
+begin
+  if not public.is_platform_admin() then raise exception 'Sem permissão' using errcode = '42501'; end if;
+  select jsonb_build_object(
+    'requests', coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'name',r.name,'email',r.email,'created_at',r.created_at) order by r.created_at)
+                from public.agency_requests r where r.status='pending'),'[]'::jsonb),
+    'agencies', coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'name',a.name,'created_at',a.created_at,
+                  'members', coalesce((select jsonb_agg(jsonb_build_object('user_id',m.user_id,'email',m.email,'name',m.name,'role',m.role) order by m.role, m.email)
+                              from public.members m where m.agency_id=a.id),'[]'::jsonb),
+                  'invites', coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'email',i.email,'role',i.role) order by i.email)
+                              from public.invites i where i.agency_id=a.id),'[]'::jsonb)) order by a.created_at) from public.agencies a),'[]'::jsonb),
+    'loose', coalesce((select jsonb_agg(jsonb_build_object('email',u.email,'created_at',u.created_at,'confirmed',u.email_confirmed_at is not null) order by u.created_at)
+                from auth.users u
+                where not exists(select 1 from public.members m where m.user_id=u.id)
+                  and not exists(select 1 from public.agency_requests r where r.user_id=u.id and r.status='pending')),'[]'::jsonb)
+  ) into out;
+  return out;
+end $$;
+
+-- Retirar o acesso de uma pessoa a uma agência (só dono). Não apaga a conta nem a agência.
+create or replace function public.platform_remove_member(p_agency uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_platform_admin() then raise exception 'Sem permissão' using errcode = '42501'; end if;
+  delete from public.members where agency_id = p_agency and user_id = p_user;
+  if not found then raise exception 'Essa pessoa já não tem acesso'; end if;
+end $$;
+
+-- Cancelar um convite pendente (só dono)
+create or replace function public.platform_remove_invite(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_platform_admin() then raise exception 'Sem permissão' using errcode = '42501'; end if;
+  delete from public.invites where id = p_id;
+end $$;
+
+revoke all on function public.platform_remove_member(uuid,uuid), public.platform_remove_invite(uuid) from public, anon;
+grant execute on function public.platform_remove_member(uuid,uuid), public.platform_remove_invite(uuid) to authenticated;
