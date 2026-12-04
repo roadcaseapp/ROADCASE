@@ -49,6 +49,37 @@ main{max-width:900px;margin:0 auto;padding:16px max(4vw,14px) 80px}
 .head h1{font-size:clamp(36px,8vw,52px)}
 .sect{font-size:15px;color:var(--mute);margin:22px 0 8px;font-weight:700}
 #ovl .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0}#ovl .prow .pw1{overflow-wrap:anywhere;font-size:14px}
+/* Painel do dono */
+.pnl{max-height:90vh;overflow:auto;padding:0 0 22px}
+.pa-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 18px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.pa-head h2{font-size:30px}.pa-sub{margin:2px 0 0;color:var(--mute);font-size:14px}
+.pa-x{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:16px;line-height:1}
+.pa-stats{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px 0}
+.pa-stats span{background:var(--bg);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--mute)}.pa-stats b{color:var(--ink)}
+.pa-sec{padding:18px 18px 0}.pa-sec h3{font:700 13px/1.2 Archivo,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:0 0 10px}
+.pa-empty{margin:0;color:var(--mute);font-size:15px}
+.pa-req{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.pa-req b,.pa-tx b{display:block;font-weight:700;overflow-wrap:anywhere}.pa-req small,.pa-tx small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.pa-btns{display:flex;gap:8px}
+.pa-card{border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden;background:var(--panel)}
+.pa-card>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;list-style:none;background:var(--bg);font-weight:800}
+.pa-card>summary::-webkit-details-marker{display:none}
+.pa-card>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}
+.pa-card:not([open])>summary::after{transform:rotate(-90deg)}
+.pa-an{font:800 20px/1.1 "Big Shoulders Display",Impact,sans-serif;letter-spacing:.01em}.pa-cnt{font-weight:500;font-size:13px;color:var(--mute);margin-left:auto}
+.pa-list{list-style:none;margin:0;padding:0}
+.pa-row{display:grid;grid-template-columns:36px 1fr auto auto;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.pa-card>summary+.pa-list>.pa-row:first-child{border-top:0}
+ul.pa-card>.pa-row:first-child{border-top:0}
+.pa-av{width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--mute)}
+.pa-me{font-style:normal;font-weight:600;font-size:11px;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+.pa-pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.pa-pill.admin{background:var(--ink);color:var(--panel)}.pa-pill.editor{border:1px solid var(--ink);color:var(--ink);background:transparent}
+.pa-inv .pa-av{border:1.5px dashed var(--line);background:transparent}.pa-inv .pa-tx small{color:var(--red)}
+.pa-act{min-height:34px;padding:0 10px;border:0;background:transparent;color:var(--red);font-weight:700;font-size:14px;border-radius:6px;white-space:nowrap}
+.pa-act:hover{background:var(--bg)}.pa-act.on{background:var(--red);color:#fff}
+.pa-gap{width:1px}
+@media (max-width:420px){.pa-row{grid-template-columns:36px 1fr auto;row-gap:2px}.pa-row .pa-pill{grid-column:2;justify-self:start}.pa-row .pa-act,.pa-row .pa-gap{grid-column:3;grid-row:1}}
 /* ---------- Portátil / ecrã largo: barra lateral + 2 colunas (telemóvel não muda) ---------- */
 #side{display:none}
 @media (min-width:1100px){
@@ -1589,27 +1620,38 @@ function newAgency(){
 }
 /* Painel do dono: quem tem acesso à app e pedidos de agência */
 async function platformPanel(){
-  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Acessos e pedidos"><p class="note" style="padding:14px">A carregar…</p></div></div>`;
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet pnl" role="dialog" aria-label="Acessos e pedidos"><p class="note" style="padding:18px">A carregar…</p></div></div>`;
   let o;try{o=await q(sb.rpc('platform_overview'))}catch(e){$('#ovl').innerHTML='';toast('Erro: '+(e.message||''));return}
   S.paN=(o.requests||[]).length;
   const D=x=>new Date(x).toLocaleDateString('pt-PT',{day:'numeric',month:'short'});
-  const roleL={admin:'Admin',editor:'Editor',viewer:'Consulta'};
-  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Acessos e pedidos" style="max-height:88vh;overflow:auto">
-   <div class="mhead"><div><b>Acessos e pedidos</b><span class="k">Só tu vês isto</span></div></div>
-   <p class="sect" style="margin:8px 14px">Pedidos de agência (${o.requests.length})</p>
-   ${o.requests.length?o.requests.map(r=>`<div class="mi" style="display:block"><b>${esc(r.name)}</b><div class="note" style="margin:2px 0 8px">${esc(r.email)} · ${D(r.created_at)}</div><div class="acts"><button type="button" class="sm pri" data-ap="ok" data-id="${esc(r.id)}">Aprovar</button><button type="button" class="sm danger" data-ap="no" data-id="${esc(r.id)}">Recusar</button></div></div>`).join(''):'<p class="note" style="padding:0 14px">Sem pedidos pendentes.</p>'}
-   <p class="sect" style="margin:14px 14px 8px">Agências e quem tem acesso</p>
-   ${o.agencies.map(a=>`<div class="mi" style="display:block"><b>${esc(a.name)}</b> <span class="note">· ${a.members.length} ${a.members.length===1?'pessoa':'pessoas'}</span>
-     ${a.members.map(m=>`<div class="prow"><span class="pw1">${esc(m.email||'—')}<span class="note"> · ${esc(roleL[m.role]||m.role)}${m.name?' · '+esc(m.name):''}</span></span>${m.user_id===S.me.id?'':`<button type="button" class="sm danger" data-ap="rm" data-ag="${esc(a.id)}" data-u="${esc(m.user_id)}" aria-label="Retirar acesso a ${esc(m.email||'')}">Retirar</button>`}</div>`).join('')}
-     ${(a.invites||[]).map(i=>`<div class="prow"><span class="pw1">${esc(i.email)}<span class="note"> · convite pendente (${esc(roleL[i.role]||i.role)})</span></span><button type="button" class="sm danger" data-ap="rmi" data-id="${esc(i.id)}" aria-label="Cancelar convite a ${esc(i.email)}">Cancelar</button></div>`).join('')}</div>`).join('')||'<p class="note" style="padding:0 14px">Ainda não há agências.</p>'}
-   ${o.loose.length?`<p class="sect" style="margin:14px 14px 8px">Contas sem agência (${o.loose.length})</p>${o.loose.map(u=>`<div class="mi" style="display:block"><div class="note" style="margin:2px 0">${esc(u.email)} · ${D(u.created_at)}${u.confirmed?'':' · email por confirmar'}</div></div>`).join('')}`:''}
-   <button type="button" class="mi" data-ap="close">Fechar</button></div></div>`;
+  const roleL={admin:'Admin',editor:'Editor',viewer:'Consulta'},ord={admin:0,editor:1,viewer:2};
+  const ini=t=>esc(((t||'?').trim()[0]||'?').toUpperCase());
+  const nm=m=>m.name||String(m.email||'—').split('@')[0];
+  const nPeople=o.agencies.reduce((n,a)=>n+a.members.length,0);
+  const member=(a,m)=>`<li class="pa-row"><span class="pa-av" aria-hidden="true">${ini(nm(m))}</span>
+    <span class="pa-tx"><b>${esc(nm(m))}${m.user_id===S.me.id?' <i class="pa-me">tu</i>':''}</b><small>${esc(m.email||'')}</small></span>
+    <span class="pa-pill ${esc(m.role)}">${esc(roleL[m.role]||m.role)}</span>
+    ${m.user_id===S.me.id?'<span class="pa-gap"></span>':`<button type="button" class="pa-act" data-ap="rm" data-ag="${esc(a.id)}" data-u="${esc(m.user_id)}" aria-label="Retirar acesso a ${esc(m.email||'')}">Retirar</button>`}</li>`;
+  const invite=i=>`<li class="pa-row pa-inv"><span class="pa-av" aria-hidden="true">✉</span>
+    <span class="pa-tx"><b>${esc(i.email)}</b><small>Convite pendente</small></span>
+    <span class="pa-pill ${esc(i.role)}">${esc(roleL[i.role]||i.role)}</span>
+    <button type="button" class="pa-act" data-ap="rmi" data-id="${esc(i.id)}" aria-label="Cancelar convite a ${esc(i.email)}">Cancelar</button></li>`;
+  $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet pnl" role="dialog" aria-label="Acessos e pedidos">
+   <div class="pa-head"><div><h2>Acessos e pedidos</h2><p class="pa-sub">Só tu vês isto</p></div><button type="button" class="pa-x" data-ap="close" aria-label="Fechar">✕</button></div>
+   <div class="pa-stats"><span><b>${o.requests.length}</b> ${o.requests.length===1?'pedido':'pedidos'}</span><span><b>${o.agencies.length}</b> ${o.agencies.length===1?'agência':'agências'}</span><span><b>${nPeople}</b> ${nPeople===1?'pessoa':'pessoas'}</span></div>
+   <section class="pa-sec"><h3>Pedidos de agência</h3>
+    ${o.requests.length?o.requests.map(r=>`<div class="pa-req"><div><b>${esc(r.name)}</b><small>${esc(r.email)} · ${D(r.created_at)}</small></div><div class="pa-btns"><button type="button" class="sm pri" data-ap="ok" data-id="${esc(r.id)}">Aprovar</button><button type="button" class="sm" data-ap="no" data-id="${esc(r.id)}">Recusar</button></div></div>`).join(''):'<p class="pa-empty">Sem pedidos pendentes.</p>'}</section>
+   <section class="pa-sec"><h3>Agências e acessos</h3>
+    ${o.agencies.map(a=>`<details class="pa-card" open><summary><span class="pa-an">${esc(a.name)}</span><span class="pa-cnt">${a.members.length} ${a.members.length===1?'pessoa':'pessoas'}${(a.invites||[]).length?` · ${(a.invites||[]).length} ${(a.invites||[]).length===1?'convite':'convites'}`:''}</span></summary>
+      <ul class="pa-list">${[...a.members].sort((x,y)=>(ord[x.role]??9)-(ord[y.role]??9)||String(x.email).localeCompare(String(y.email))).map(m=>member(a,m)).join('')}${(a.invites||[]).map(invite).join('')}</ul></details>`).join('')||'<p class="pa-empty">Ainda não há agências.</p>'}</section>
+   ${o.loose.length?`<section class="pa-sec"><h3>Contas sem agência</h3><ul class="pa-list pa-card">${o.loose.map(u=>`<li class="pa-row"><span class="pa-av" aria-hidden="true">${ini(u.email)}</span><span class="pa-tx"><b>${esc(u.email)}</b><small>Criada a ${D(u.created_at)}${u.confirmed?'':' · email por confirmar'}</small></span></li>`).join('')}</ul></section>`:''}
+   </div></div>`;
   const ov=$('#ovl .ov');
-  ov.addEventListener('click',async e=>{if(e.target===ov){closeMenu();return}
+  ov.addEventListener('click',async e=>{if(e.target===ov){closeMenu();loadAgencies();return}
     const b=e.target.closest('[data-ap]');if(!b)return;const a=b.dataset.ap;
     if(a==='close'){closeMenu();loadAgencies();return}
     if(a==='rm'||a==='rmi'){
-      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=a==='rm'?'Retirar':'Cancelar'}},4000);return}
+      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.classList.remove('on');b.textContent=a==='rm'?'Retirar':'Cancelar'}},4000);return}
       b.disabled=true;
       try{if(a==='rm')await q(sb.rpc('platform_remove_member',{p_agency:b.dataset.ag,p_user:b.dataset.u}));else await q(sb.rpc('platform_remove_invite',{p_id:b.dataset.id}));
         toast(a==='rm'?'Acesso retirado':'Convite cancelado');await loadAgencies();platformPanel()}
@@ -1618,7 +1660,7 @@ async function platformPanel(){
     b.disabled=true;
     try{await q(sb.rpc('decide_agency_request',{p_id:b.dataset.id,p_approve:a==='ok'}));toast(a==='ok'?'Agência aprovada e criada':'Pedido recusado');await loadAgencies();platformPanel()}
     catch(er){toast('Erro: '+(er.message||''));b.disabled=false}});
-  ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();loadAgencies()}});
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;
   if(b.dataset.x==='reload'){await loadAgencies()}
