@@ -210,7 +210,7 @@ textarea{min-height:80px}
 .sw input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
 .lrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr)) 44px;gap:6px;margin-bottom:8px;align-items:end;padding-bottom:8px;border-bottom:1px dotted var(--line)}
 .lrow button{padding:0;min-height:44px}
-.ng{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}.ngh{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ngn{flex:1;font-size:16px;font-weight:500;text-transform:none}.ngh button{min-width:44px;min-height:44px}.nr{grid-template-columns:1fr 44px}.ngi .nr:last-child{border-bottom:0}.sr{position:absolute;left:-9999px}.nr label{position:relative;display:block}.sug{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:210px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px;padding:0 12px;font-weight:400;background:none;color:var(--ink)}.sug button:last-child{border-bottom:0}
+.ng{position:relative;touch-action:pan-y;border-left:4px solid var(--red);border-radius:6px;background:color-mix(in srgb,var(--ink) 5%,transparent);padding:0 0 10px;margin:0 0 14px}.ngh{padding:12px 14px 2px}.ngn{width:100%;min-height:32px;padding:0;margin:0;border:0;outline:0;box-shadow:none;background:transparent;color:var(--ink);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase}.ngn::placeholder{font-weight:400;text-transform:none;letter-spacing:0;color:var(--mute)}.ngi{padding:6px 12px 0}.ng>[data-a=addni]{margin:6px 12px 0}.nr{grid-template-columns:1fr 44px}.ngi .nr:last-child{border-bottom:0}.ngc{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:12px;text-align:center;background:var(--panel)}.ngc p{margin:0}.ngc .acts{display:flex;gap:10px;margin:0}.sr{position:absolute;left:-9999px}.nr label{position:relative;display:block}.sug{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:210px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px;padding:0 12px;font-weight:400;background:none;color:var(--ink)}.sug button:last-child{border-bottom:0}
 .lrow.pers{grid-template-columns:minmax(0,1fr) auto;align-items:end}
 .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
 .pa{display:flex;gap:6px}.pa [data-cx]{padding:0 12px;white-space:nowrap}.pa [data-del]{width:44px}
@@ -855,7 +855,8 @@ function modal(html,onSubmit,onDelete,onClick){
     if(t.dataset.a==='needsdef'){const k='needs_'+t.dataset.fid;const box=f.querySelector(`[data-ngs="${k}"]`);box.innerHTML=NEED_SUG.map(([g,l])=>ngroup(k,g,l.map(x=>({l:x})))).join('');toast('Grupos preenchidos com as sugestões')}
     if(t.dataset.a==='addng'){const k=t.dataset.k,box=f.querySelector(`[data-ngs="${k}"]`);box.querySelector(':scope>.note')?.remove();const d=document.createElement('div');d.innerHTML=ngroup(k,'',[{}]);box.appendChild(d.firstChild);box.lastElementChild.querySelector('.ngn').focus()}
     if(t.dataset.a==='addni'){const g=t.closest('.ng'),d=document.createElement('div');d.innerHTML=nrow(t.dataset.k,{},'');g.querySelector('.ngi').appendChild(d.firstChild);g.querySelector('.ngi').lastElementChild.querySelector('[data-f=l]').focus()}
-    if(t.dataset.a==='delng'){const g=t.closest('.ng');if(g.querySelector('[data-f=l]')&&[...g.querySelectorAll('[data-f=l]')].some(i=>i.value.trim())&&!t.dataset.sure){t.dataset.sure=1;t.textContent='Remover?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='✕'}},3500);return}g.remove()}
+    if(t.dataset.a==='ngno'){t.closest('.ngc').remove()}
+    if(t.dataset.a==='ngyes'){t.closest('.ng').remove()}
     if(t.dataset.a==='delask'){t.textContent='Confirmar apagar';t.dataset.a='del';return}
     if(t.dataset.a==='del')onDelete();
   });
@@ -980,14 +981,28 @@ function showSug(inp){hideSug();const grp=inp.closest('.ng');if(!grp)return;
   d.innerHTML=opts.map(x=>`<button type="button" role="option" data-sug="${esc(x)}">${esc(x)}</button>`).join('');inp.closest('label').appendChild(d)}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('.ng [data-f=l]'))showSug(t);else if(!(t.closest&&t.closest('.sug')))hideSug()});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.ng [data-f=l]'))showSug(e.target)});
-document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('[data-sug]'))e.preventDefault()});
+document.addEventListener('pointerdown',e=>{const t=e.target;if(t.closest&&t.closest('[data-sug]')){e.preventDefault();return}
+  if(!(t.closest&&(t.closest('.sug')||(t.matches&&t.matches('.ng [data-f=l]')))))hideSug()},true);
+let SW=null;
+function askDelGroup(g){
+  if(g.querySelector('.ngc'))return;const n=[...g.querySelectorAll('[data-f=l]')].filter(i=>i.value.trim()).length,nm=g.querySelector('.ngn').value.trim()||'sem nome';
+  const d=document.createElement('div');d.className='ngc';d.setAttribute('role','alertdialog');
+  d.innerHTML=`<p>Apagar o grupo <b>${esc(nm)}</b>${n?` e ${n===1?'o seu item':'os seus '+n+' itens'}`:''}?</p><div class="acts"><button type="button" class="sm" data-a="ngno">Cancelar</button><button type="button" class="sm pri" data-a="ngyes">Apagar</button></div>`;
+  g.prepend(d)}
+document.addEventListener('pointerdown',e=>{const t=e.target,g=t.closest&&t.closest('.ng');
+  if(!g||t.closest('[data-f=l],button,.sug,.ngc'))return;SW={g,x0:e.clientX,y0:e.clientY,dx:0,on:false}});
+document.addEventListener('pointermove',e=>{if(!SW)return;const dx=e.clientX-SW.x0,dy=e.clientY-SW.y0;
+  if(!SW.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.5){SW.on=true;hideSug();const a=document.activeElement;if(a&&a.blur)a.blur()}else if(Math.abs(dy)>10){SW=null;return}}
+  if(SW.on){SW.dx=dx;SW.g.style.transition='none';SW.g.style.transform=`translateX(${dx}px)`;SW.g.style.opacity=String(1-Math.min(Math.abs(dx)/260,.5))}});
+const swEnd=()=>{if(!SW)return;const{g,dx,on}=SW;SW=null;if(!on)return;g.style.transition='transform .18s,opacity .18s';g.style.transform='';g.style.opacity='';if(Math.abs(dx)>=80)askDelGroup(g)};
+document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',swEnd);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sug]');if(!b)return;e.preventDefault();e.stopPropagation();
   const inp=b.closest('label').querySelector('[data-f=l]');inp.value=b.dataset.sug;hideSug();inp.focus({preventScroll:true});hideSug()},true);
 const nrow=(k,o,g)=>`<div class="lrow nr" data-row="${k}"><input type="hidden" data-f="g" value="${esc(g||o.g||'')}"><input type="hidden" data-f="k" value="${esc(o.k||'')}"><label><span class="sr">Item</span><input data-f="l" value="${esc(o.l||'')}" placeholder="Toca para ver sugestões" autocomplete="off"></label><button type="button" class="sm" data-del aria-label="Remover item">✕</button></div>`;
-const ngroup=(k,g,items)=>`<div class="ng"><div class="ngh"><input class="ngn" list="ngnames" value="${esc(g)}" placeholder="Nome do grupo" aria-label="Nome do grupo" autocomplete="off"><button type="button" class="sm" data-a="delng" aria-label="Remover grupo">✕</button></div><div class="ngi">${items.map(o=>nrow(k,o,g)).join('')}</div><button type="button" class="sm" data-a="addni" data-k="${k}">+ Item</button></div>`;
+const ngroup=(k,g,items)=>`<div class="ng"><div class="ngh"><input class="ngn" list="ngnames" value="${esc(g)}" placeholder="Nome do grupo" aria-label="Nome do grupo" autocomplete="off"></div><div class="ngi">${items.map(o=>nrow(k,o,g)).join('')}</div><button type="button" class="sm" data-a="addni" data-k="${k}">+ Item</button></div>`;
 const needsEd=(fid,cfg)=>{const k='needs_'+fid;const gs=[...new Set(cfg.map(x=>x.g||'Outros'))];
   const groups=cfg.length?gs.map(g=>ngroup(k,g,cfg.filter(x=>(x.g||'Outros')===g))):NEED_SUG.map(([g])=>ngroup(k,g,[{}]));
-  return `<datalist id="ngnames">${NEED_SUG.map(([g])=>`<option value="${esc(g)}">`).join('')}</datalist><div class="ngs" data-ngs="${k}">${groups.join('')}</div><div class="acts"><button type="button" class="sm" data-a="addng" data-k="${k}">+ Grupo</button><button type="button" class="sm" data-a="needsdef" data-fid="${esc(fid)}">Preencher com todas as sugestões</button></div>`};
+  return `<datalist id="ngnames">${NEED_SUG.map(([g])=>`<option value="${esc(g)}">`).join('')}</datalist><div class="ngs" data-ngs="${k}">${groups.join('')}</div><p class="note">Toca no nome do grupo para o mudar. Desliza o grupo para o lado para o apagar.</p><div class="acts"><button type="button" class="sm" data-a="addng" data-k="${k}">+ Grupo</button><button type="button" class="sm" data-a="needsdef" data-fid="${esc(fid)}">Preencher com todas as sugestões</button></div>`};
 const listEd=(k,arr,title,extra)=>`<fieldset><legend>${title||FIELDS[k].t}</legend><div data-list="${k}">${(arr||[]).map(o=>lrow(k,o)).join('')}</div><div class="acts" style="margin-top:0"><button type="button" class="sm" data-addrow="${k}">+ Linha</button>${extra||''}</div></fieldset>`;
 const rowsOf=(f,k)=>[...f.querySelectorAll(`[data-row="${k}"]`)].map(r=>{const x={};r.querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim())x[i.dataset.f]=i.value.trim()});return x}).filter(x=>{const n=Object.keys(x).filter(z=>z!=='id'&&z!=='k').length;
   if(k==='contacts'||k==='musicians')return n>1;if(k.startsWith('needs_'))return !!x.l;if(k==='bills')return !!(x.company||x.nif);return n>0});
@@ -1816,7 +1831,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v35';
+const APPV='v36';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
