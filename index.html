@@ -152,6 +152,12 @@ html,body{overscroll-behavior-y:contain}
 .dotb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:transparent;border-radius:50%}button.dotb{cursor:pointer}button.dotb:hover{background:var(--bg)}.dot{display:block;width:14px;height:14px;border-radius:50%}.dot.red{background:#d33a2c}.dot.green{background:#1f9d6b}
 .ist{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .past{opacity:.55}
+.it[data-wk] .d{position:relative;overflow:hidden;border:0;border-radius:8px;padding:10px 6px;color:#fff;background:var(--wg)}
+.it[data-wk] .d b,.it[data-wk] .d span{position:relative;z-index:1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.it[data-wk] .d::before{content:var(--wi);position:absolute;right:-6px;top:-8px;font-size:46px;opacity:.38;line-height:1}
+.it[data-wk=sun]{--wg:linear-gradient(160deg,#f6b73c,#e8702a)}.it[data-wk=cloud]{--wg:linear-gradient(160deg,#8f9eb0,#5b6b7e)}
+.it[data-wk=rain]{--wg:linear-gradient(160deg,#4f7092,#2b4560)}.it[data-wk=storm]{--wg:linear-gradient(160deg,#544d70,#25223a)}
+.it[data-wk=snow]{--wg:linear-gradient(160deg,#a9c4de,#6f8fae)}.it[data-wk=fog]{--wg:linear-gradient(160deg,#a2abb0,#6f787e)}
 .wx:not(:empty)::before{content:' · '}.wxf:not(:empty)::before{content:none}.wx{white-space:nowrap}
 /* folha */
 .hero{background:var(--panel);border-radius:10px;padding:20px;border:1px solid var(--line);position:relative;margin-top:14px}
@@ -483,7 +489,8 @@ function wxFor(city){
     }catch(_){delete wxMem[key];return null}
   })();
 }
-const wxTag=(city,date,full)=>city&&date?`<span class="wx${full?' wxf':''}" data-wc="${esc(city)}" data-wd="${esc(date)}"></span>`:'';
+const wxTag=(city,date,full,bg)=>city&&date?`<span class="wx${full?' wxf':''}" data-wc="${esc(city)}" data-wd="${esc(date)}"${bg?' data-bg="1"':''}></span>`:'';
+const wxKind=c=>c<=2?'sun':c===3?'cloud':c<=48?'fog':c<=67?'rain':c<=77?'snow':c<=82?'rain':c<=86?'snow':'storm';
 async function wxFill(el){
   if(el.dataset.ok)return;el.dataset.ok='1';
   const city=el.dataset.wc,date=el.dataset.wd,n=daysTo(date),full=el.classList.contains('wxf');
@@ -493,6 +500,7 @@ async function wxFill(el){
   if(!w){if(full&&d===null)el.textContent='Meteorologia indisponível sem ligação';if(full&&d&&!w)el.textContent='Meteorologia: local não encontrado';return}
   const [ic,lb]=WX_CODE(w.c),r=x=>Math.round(x);
   el.textContent=full?`${ic} ${lb} · ${r(w.mn)}° / ${r(w.mx)}° · chuva ${w.p??0}% · vento ${r(w.w)} km/h`:`${ic} ${r(w.mn)}–${r(w.mx)}°`;
+  if(el.dataset.bg){const it=el.closest('.it');if(it){it.dataset.wk=wxKind(w.c);it.style.setProperty('--wi',JSON.stringify(ic))}}
   if(!full)el.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;
 }
 (function(){let t=0;const go=()=>{t=0;document.querySelectorAll('.wx:not([data-ok])').forEach(wxFill)};
@@ -610,7 +618,7 @@ function vBands(){
   const nxAll=S.next||[];const nx=hf==='dates'?nxAll:(hf==='all'?nxAll.slice(0,editableAgs().length?3:5):[]);
   const list=listAll.filter(b=>hf==='bands'?b.kind!=='show':hf==='shows'?b.kind==='show':hf==='dates'?false:true);
   const nextHtml=nx.length?`<p class="sect">${canWrite?'Próximas datas':'As próximas datas'}</p><ul class="list nextl">${nx.map(({b,t,s})=>{const d=day(s.date),n=daysTo(s.date);
-    return `<li class="it" data-q="${esc(((b.name||'')+' '+(s.event||'')+' '+(s.city||'')+' '+(s.venue||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${wxTag(s.city,s.date)}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
+    return `<li class="it" data-q="${esc(((b.name||'')+' '+(s.event||'')+' '+(s.city||'')+' '+(s.venue||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${wxTag(s.city,s.date,0,1)}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
   const agf=multiAg?`<div class="agf" role="group" aria-label="Filtrar por agência"><button type="button" data-agf="all" aria-pressed="${all}">Todas</button>${S.agencies.map(a=>`<button type="button" data-agf="${esc(a.id)}" aria-pressed="${S.filter===a.id}">${esc(a.name)}</button>`).join('')}</div>`:'';
   const nB=listAll.filter(b=>b.kind!=='show').length,nS=listAll.length-nB;
   const chips=`<div class="chips"><button type="button" class="sm" data-go="cal">Calendário</button>${editableAgs().length?'<button type="button" class="sm" data-a="newBand">+ Nova banda</button><button type="button" class="sm" data-a="newProd">+ Novo espetáculo</button>':''}</div>
@@ -1877,7 +1885,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.1';
+const APPV='v1.0.0.2';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
