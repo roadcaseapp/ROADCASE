@@ -159,7 +159,7 @@ html,body{overscroll-behavior-y:contain}
 [data-wk=sun]{--wg:#f2a33a}[data-wk=cloud]{--wg:#7d8da0}[data-wk=rain]{--wg:#4a6b8d}[data-wk=storm]{--wg:#4d476a}[data-wk=snow]{--wg:#8fb0d0}[data-wk=fog]{--wg:#8e979d}
 .hero[data-wk]{overflow:visible}.hero .wxi{pointer-events:auto!important;cursor:pointer;padding:6px}
 .wxs .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.wxs .grid div{background:var(--bg);border-radius:8px;padding:10px}.wxs .grid b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.wxs .grid span{font-size:18px;font-weight:600}.wxs .grid small{display:block;color:var(--mute);font-size:13px}
-.wxs .hrs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.wxs .hrs div{flex:0 0 56px;text-align:center;background:var(--bg);border-radius:8px;padding:8px 2px;font-size:13px}.wxs .hrs i{display:block;font-style:normal;font-size:22px;margin:2px 0}.wxs .hrs b{display:block;font-size:12px;color:var(--mute)}
+.wxs .hrs{touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.wxs .hrs div{flex:0 0 56px;text-align:center;background:var(--bg);border-radius:8px;padding:8px 2px;font-size:13px}.wxs .hrs i{display:block;font-style:normal;font-size:22px;margin:2px 0}.wxs .hrs b{display:block;font-size:12px;color:var(--mute)}
 .hero[data-wk] h1,.hero[data-wk] .ev,.hero[data-wk] .meta,.hero[data-wk] .note{padding-right:84px}
 .wx:not(:empty)::before{content:' · '}.wxf:not(:empty)::before{content:none}.wx{white-space:nowrap}.wxf{white-space:normal}
 /* folha */
@@ -1350,13 +1350,14 @@ function parentHash(){const p=parse();if(p.v==='show')return `t-${p.b}--${p.t}`;
 }
 /* Com uma janela aberta, o scroll é só da janela (nunca da página por baixo) */
 (function(){
-  const ovl=$('#ovl');let ty=0;
+  const ovl=$('#ovl');let ty=0,tx=0;
   const sync=()=>document.body.classList.toggle('ovopen',!!ovl.querySelector('.ov'));
   new MutationObserver(sync).observe(ovl,{childList:true,subtree:true});sync();
   const scroller=el=>{for(;el&&el!==ovl;el=el.parentElement){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return el}return null};
   const can=(sc,dy)=>sc&&(dy<0?sc.scrollTop+sc.clientHeight<sc.scrollHeight-1:sc.scrollTop>0);
-  ovl.addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
-  ovl.addEventListener('touchmove',e=>{const dy=e.touches[0].clientY-ty;if(!can(scroller(e.target),dy)&&e.cancelable)e.preventDefault()},{passive:false});
+  const hscr=el=>{for(;el&&el!==ovl;el=el.parentElement){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return true}return false};
+  ovl.addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tx=e.touches[0].clientX},{passive:true});
+  ovl.addEventListener('touchmove',e=>{const dy=e.touches[0].clientY-ty,dx=e.touches[0].clientX-tx;if(Math.abs(dx)>Math.abs(dy)&&hscr(e.target))return;if(!can(scroller(e.target),dy)&&e.cancelable)e.preventDefault()},{passive:false});
   ovl.addEventListener('wheel',e=>{if(!can(scroller(e.target),-e.deltaY)&&e.cancelable)e.preventDefault()},{passive:false});
 })();
 /* Atualiza os dados da página atual sem recarregar a app nem sair dela */
@@ -1946,7 +1947,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.7';
+const APPV='v1.0.0.8';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
