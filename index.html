@@ -152,12 +152,14 @@ html,body{overscroll-behavior-y:contain}
 .dotb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:transparent;border-radius:50%}button.dotb{cursor:pointer}button.dotb:hover{background:var(--bg)}.dot{display:block;width:14px;height:14px;border-radius:50%}.dot.red{background:#d33a2c}.dot.green{background:#1f9d6b}
 .ist{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .past{opacity:.55}
-.it[data-wk]{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--panel) 38%,var(--wg))}
-.it[data-wk] .wxi{position:absolute;right:14px;top:50%;transform:translateY(-50%);text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
-.it[data-wk] .wxi i{display:block;font-style:normal;font-size:48px;line-height:1}.it[data-wk] .wxi small{display:block;font-size:13px;font-weight:700;margin-top:2px}
+.it[data-wk],.hero[data-wk]{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--panel) 38%,var(--wg))}
+[data-wk] .wxi{position:absolute;right:14px;top:50%;transform:translateY(-50%);text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+[data-wk] .wxi i{display:block;font-style:normal;font-size:48px;line-height:1}[data-wk] .wxi small{display:block;font-size:13px;font-weight:700;margin-top:2px}
 .it[data-wk]>div:nth-child(2){padding-right:84px}
-.it[data-wk=sun]{--wg:#f2a33a}.it[data-wk=cloud]{--wg:#7d8da0}.it[data-wk=rain]{--wg:#4a6b8d}.it[data-wk=storm]{--wg:#4d476a}.it[data-wk=snow]{--wg:#8fb0d0}.it[data-wk=fog]{--wg:#8e979d}
-.wx:not(:empty)::before{content:' · '}.wxf:not(:empty)::before{content:none}.wx{white-space:nowrap}
+[data-wk=sun]{--wg:#f2a33a}[data-wk=cloud]{--wg:#7d8da0}[data-wk=rain]{--wg:#4a6b8d}[data-wk=storm]{--wg:#4d476a}[data-wk=snow]{--wg:#8fb0d0}[data-wk=fog]{--wg:#8e979d}
+.hero[data-wk]{overflow:visible}
+.hero[data-wk] h1,.hero[data-wk] .ev,.hero[data-wk] .meta,.hero[data-wk] .note{padding-right:84px}
+.wx:not(:empty)::before{content:' · '}.wxf:not(:empty)::before{content:none}.wx{white-space:nowrap}.wxf{white-space:normal}
 /* folha */
 .hero{background:var(--panel);border-radius:10px;padding:20px;border:1px solid var(--line);position:relative;margin-top:14px}
 .tapeLbl{position:absolute;top:-12px;left:18px;background:var(--tape);color:var(--tapeInk);font:800 15px/1 "Big Shoulders Display",sans-serif;padding:6px 12px;transform:rotate(-1.5deg)}
@@ -273,7 +275,7 @@ textarea.grow{min-height:44px;resize:none;overflow:hidden;overflow-wrap:anywhere
 .ckv .t-pend .ic{background:#e8a317;color:#111}.ckv .t-pend .st{color:#b07800;font-weight:700}
 .pendbox{background:color-mix(in srgb,#e8a317 22%,var(--panel));border-left:4px solid #e8a317;padding:10px 12px;border-radius:6px;margin:4px 0 8px}
 .case{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .5s ease-out}
-.case.hold{transform:scale(.96)}
+.case.hold{transform:scale(.96)}.it.hold{transform:scale(.98)}
 .sheetov{align-items:flex-end;padding:0}
 .msheet{border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:min(520px,100%);max-height:calc(100vh - 16px - env(safe-area-inset-top,0px));max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:601px){.sheetov{align-items:center}.msheet{border-radius:12px}}
@@ -498,8 +500,8 @@ async function wxFill(el){
   const d=await wxFor(city);const w=d&&d[date];
   if(!w){if(full&&d===null)el.textContent='Meteorologia indisponível sem ligação';if(full&&d&&!w)el.textContent='Meteorologia: local não encontrado';return}
   const [ic,lb]=WX_CODE(w.c),r=x=>Math.round(x);
-  el.textContent=full?`${ic} ${lb} · ${r(w.mn)}° / ${r(w.mx)}° · chuva ${w.p??0}% · vento ${r(w.w)} km/h`:`${ic} ${r(w.mn)}–${r(w.mx)}°`;
-  if(el.dataset.bg){const it=el.closest('.it');el.textContent='';if(it&&!it.querySelector('.wxi')){it.dataset.wk=wxKind(w.c);const x=document.createElement('div');x.className='wxi';x.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;const i=document.createElement('i');i.textContent=ic;const m=document.createElement('small');m.textContent=`${r(w.mn)}–${r(w.mx)}°`;x.append(i,m);it.appendChild(x)}return}
+  el.textContent=full?`${lb} · mín ${r(w.mn)}° · máx ${r(w.mx)}° · chuva ${w.p??0}% · vento ${r(w.w)} km/h`:`${ic} ${r(w.mn)}–${r(w.mx)}°`;
+  if(el.dataset.bg){const it=el.closest('.it,.hero');if(it&&!it.querySelector('.wxi')){it.dataset.wk=wxKind(w.c);const x=document.createElement('div');x.className='wxi';x.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;const i=document.createElement('i');i.textContent=ic;const m=document.createElement('small');m.textContent=`${r(w.mn)}–${r(w.mx)}°`;x.append(i,m);it.appendChild(x)}if(!full){el.textContent='';return}}
   if(!full)el.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;
 }
 (function(){let t=0;const go=()=>{t=0;document.querySelectorAll('.wx:not([data-ok])').forEach(wxFill)};
@@ -622,7 +624,7 @@ function vBands(){
   const nB=listAll.filter(b=>b.kind!=='show').length,nS=listAll.length-nB;
   const chips=`<div class="chips"><button type="button" class="sm" data-go="cal">Calendário</button>${editableAgs().length?'<button type="button" class="sm" data-a="newBand">+ Nova banda</button><button type="button" class="sm" data-a="newProd">+ Novo espetáculo</button>':''}</div>
   <div class="seg hf" role="group" aria-label="Filtrar o que vês">${[['all','Tudo'],['dates','Datas',nxAll.length||null],['bands','Artistas',nB||null],['shows','Espetáculos',nS||null]].map(([k,l,n])=>`<button type="button" data-hf="${k}" aria-pressed="${hf===k}" aria-selected="${hf===k}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>`;
-  return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+(hf==='dates'?(nx.length?'':'<p class="note">Sem datas marcadas.</p>'):`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>${hf==='shows'?'Espetáculos':hf==='bands'?'Artistas':'Início'}</h1><span class="note">${list.length} ${hf==='shows'?(list.length===1?'espetáculo':'espetáculos'):list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista para mais opções':''}</span></div>
+  return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+(hf==='dates'?(nx.length?'':'<p class="note">Sem datas marcadas.</p>'):`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>${hf==='shows'?'Espetáculos':hf==='bands'?'Artistas':'Início'}</h1><span class="note">${list.length} ${hf==='shows'?(list.length===1?'espetáculo':'espetáculos'):list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista, tour ou data para editar ou apagar':''}</span></div>
   <ul class="cases">${list.map(b=>`<li class="case${b.kind==='show'?' isshow':''}" data-q="${esc(((b.name||'')+' '+(b.lineup||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="b-${esc(b._id)}" tabindex="0" role="link"><span class="seam"></span><span class="lat"></span>${b.kind==='show'?'<span class="kt">Espetáculo</span>':''}<h3>${esc(b.name)}</h3><p>${esc(b.lineup||'')}${all&&multiAg?`<span class="agl">${esc(agName(b.agency_id))}</span>`:''}</p></li>`).join('')}
   </ul>${list.length?'':`<p class="note">${hf==='shows'?'Ainda não há espetáculos.':'Ainda não há artistas.'}</p>`}`);
 }
@@ -672,7 +674,7 @@ function vCal(){
   return crumbs([['Início',''],['Calendário','']])+`<div class="calh"><button type="button" class="sm" data-cm="-1" aria-label="Mês anterior">‹</button><h2>${MESES_L[m-1]} ${y}</h2><button type="button" class="sm" data-cm="1" aria-label="Mês seguinte">›</button></div>
   <div class="cal">${cells}</div>
   ${!S.calOk?loading('A carregar…'):`<p class="sect">${dd?dd.getDate()+' de '+MESES_L[dd.getMonth()]:''} · ${list.length} ${list.length===1?'data':'datas'}</p>
-  ${list.length?`<ul class="list nextl">${list.map(({b,t,s})=>`<li class="it" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${dd.getDate()}</b><span>${MESES[dd.getMonth()]}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?' · '+esc(s.showTime):''}${wxTag(s.city,s.date)}</p></div></li>`).join('')}</ul>`:'<p class="note">Sem datas neste dia.</p>'}`}
+  ${list.length?`<ul class="list nextl">${list.map(({b,t,s})=>`<li class="it" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${dd.getDate()}</b><span>${MESES[dd.getMonth()]}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?' · '+esc(s.showTime):''}${wxTag(s.city,s.date,0,1)}</p></div></li>`).join('')}</ul>`:'<p class="note">Sem datas neste dia.</p>'}`}
   <div class="acts" style="margin:14px 0"><button type="button" class="sm" data-a="ics">Exportar para o calendário (.ics)</button></div>
   <p class="note">Leva as datas dos próximos 12 meses para o calendário do telemóvel ou do computador.</p>`;
 }
@@ -758,7 +760,7 @@ function vTour(bid,tid){
   const up=sorted.filter(s=>(daysTo(s.date)??0)>=0),past=sorted.filter(s=>(daysTo(s.date)??0)<0).reverse();
   const item=s=>{const d=day(s.date),n=daysTo(s.date);
     const pill=n==null?'':n===0?'<span class="pill hot">Hoje</span>':n===1?'<span class="pill hot">Amanhã</span>':n>1?`<span class="pill">daqui a ${n} dias</span>`:'<span class="pill">feito</span>';
-    return `<li class="it ${n<0?'past':''}" data-q="${esc(((s.event||'')+' '+(s.city||'')+' '+(s.venue||'')+' '+(s.address||'')).toLowerCase())}" data-go="s-${esc(bid)}--${esc(tid)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||s.address||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${s.lineup?' · '+esc(s.lineup):''}${wxTag(s.city,s.date)}</p></div>${pill}</li>`};
+    return `<li class="it ${n<0?'past':''}" data-q="${esc(((s.event||'')+' '+(s.city||'')+' '+(s.venue||'')+' '+(s.address||'')).toLowerCase())}" data-go="s-${esc(bid)}--${esc(tid)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||s.address||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${s.lineup?' · '+esc(s.lineup):''}${wxTag(s.city,s.date,0,1)}</p></div>${pill}</li>`};
   const add=canWrite?'<li class="it newrow" data-a="newShow" tabindex="0" role="button">+ Adicionar data</li>':'';
   return crumbs([['Início',''],[b.name,'b-'+bid],[t.name,'']])+
   `<div class="head"><div><h1>${esc(t.name)}</h1><span class="note">${esc(b.name)} · ${esc(t.year||'')} · ${sorted.length} ${sorted.length===1?'data':'datas'}</span></div><div class="acts" style="margin:0">${canWrite&&sample?'<button class="sm pri" data-a="import">Importar roadbook</button>':''}${canWrite?`<button class="sm" data-a="editTour">Editar ${K('tour').toLowerCase()}</button><button class="sm" data-a="dupTour">Duplicar</button>`:''}</div></div>
@@ -805,7 +807,7 @@ function vShow(bid,tid,sid){
     <div class="ev"><b>${esc(s.event||'')}</b></div>
     <div class="meta"><span>${esc(fmtDay(s.date))}</span>${s.showTime?`<span>${curKind==='show'?'Início':'Em palco'} ${esc(s.showTime)}${s.duration?' · '+esc(s.duration):''}</span>`:''}${s.client?`<span>Cliente: ${esc(s.client)}</span>`:''}</div>
     <div class="meta"><span>${esc([s.venue,s.address].filter(Boolean).join(' · '))}</span></div>
-    ${s.city?`<div class="meta">${wxTag(s.city,s.date,1)}</div>`:''}
+    ${s.city?`<div class="meta">${wxTag(s.city,s.date,1,1)}</div>`:''}
     <div class="acts">${maps?`<a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">Abrir no mapa</a>`:''}${downloads?'<button class="sm pri" data-a="pdf">Exportar PDF</button>':''}<button class="sm" data-a="share">Copiar resumo</button>
     ${canWrite?'<button class="sm" data-a="edit">Editar</button><button class="sm" data-a="dup">Duplicar para nova data</button>':''}</div>
   </div>
@@ -886,6 +888,9 @@ function route(){
   if(S.qk!==location.hash){S.qk=location.hash;S.q=''}
   app.innerHTML=path.v==='team'?vTeam():path.v==='cal'?vCal():path.v==='dia'?vDia():path.v==='merch'?vMerch(path.b):path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands();
   renderSide();applyQ();
+  const ae=S.autoEdit;if(ae){if(ae.k==='s'&&path.v==='show'&&path.s===ae.id&&cur){S.autoEdit=null;const c=cur;setTimeout(()=>editShow(c,false),0)}
+    else if(ae.k==='t'&&path.v==='tour'&&path.t===ae.id&&tourOf(ae.id)){S.autoEdit=null;const t=tourOf(ae.id),b=path.b;setTimeout(()=>editTour(b,t),0)}
+    else if(Date.now()-ae.at>15000)S.autoEdit=null}
 }
 
 /* ---------- Editores ---------- */
@@ -1388,13 +1393,18 @@ function addChooser(){
 /* ---------- Pressão longa nos artistas ---------- */
 const LP={t:null,fired:false,x:0,y:0,el:null};
 const lpClear=()=>{clearTimeout(LP.t);LP.t=null;LP.el?.classList.remove('hold');LP.el=null};
-$('#app').addEventListener('pointerdown',e=>{const c=e.target.closest('.case[data-go]');if(!c||e.button>0)return;const cb=bandOf(c.dataset.go.slice(2));if(!cb||!canEditAg(cb.agency_id))return;
+const LPSEL='.case[data-go],.it[data-go]';
+const lpInfo=c=>{const g=c&&c.dataset.go||'';const m=/^([bts])-([^-].*?)(?:--(.+?))?(?:--(.+))?$/.exec(g);if(!m)return null;
+  const k=m[1],bid=k==='b'?m[2]:m[2],tid=k==='b'?null:m[3],sid=k==='s'?m[4]:null;const b=bandOf(bid);if(!b||!canEditAg(b.agency_id))return null;
+  return{k,b:bid,t:tid,s:sid,name:(c.querySelector('h3')||c.querySelector('.k b')||{}).textContent||''}};
+const lpOpen=c=>{const i=lpInfo(c);if(!i)return;if(i.k==='b')bandMenu(i.b);else itemMenu(i)};
+$('#app').addEventListener('pointerdown',e=>{const c=e.target.closest(LPSEL);if(!c||e.button>0||!lpInfo(c))return;
   LP.fired=false;LP.x=e.clientX;LP.y=e.clientY;LP.el=c;c.classList.add('hold');
-  LP.t=setTimeout(()=>{LP.fired=true;const id=c.dataset.go.slice(2);lpClear();try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}bandMenu(id)},550)});
+  LP.t=setTimeout(()=>{LP.fired=true;lpClear();try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}lpOpen(c)},550)});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#app').addEventListener(ev,()=>{if(LP.t)lpClear()}));
 $('#app').addEventListener('pointermove',e=>{if(LP.t&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpClear()});
-$('#app').addEventListener('contextmenu',e=>{const c=e.target.closest('.case[data-go]');if(!c||!canEditAg((bandOf(c.dataset.go.slice(2))||{}).agency_id))return;e.preventDefault();lpClear();LP.fired=true;bandMenu(c.dataset.go.slice(2))});
-$('#app').addEventListener('keydown',e=>{const c=e.target.closest('.case[data-go]');if(c&&canWrite&&(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();bandMenu(c.dataset.go.slice(2))}});
+$('#app').addEventListener('contextmenu',e=>{const c=e.target.closest(LPSEL);if(!c||!lpInfo(c))return;e.preventDefault();lpClear();LP.fired=true;lpOpen(c)});
+$('#app').addEventListener('keydown',e=>{const c=e.target.closest(LPSEL);if(c&&canWrite&&lpInfo(c)&&(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();lpOpen(c)}});
 function bandMenu(id){
   const b=bandOf(id);if(!b||!canEditAg(b.agency_id))return;applyCtx(b.agency_id);curKind=b.kind||'band';
   $('#ovl').innerHTML=`<div class="ov sheetov" data-a="mclose"><div class="sheet msheet" role="dialog" aria-label="Opções de ${esc(b.name)}">
@@ -1415,6 +1425,36 @@ function bandMenu(id){
     if(m==='del'){const mb=$('#mbody');mb.innerHTML='<p class="note">A apagar…</p>';
       try{await deleteBandAll(id);closeMenu();location.hash='';toast(`${b.name} apagado`)}
       catch(err){mb.innerHTML=`<p class="note">${err&&err.code==='invalid_argument'?'Não tens permissão para apagar.':'Erro ao apagar. Tenta de novo.'}</p><button type="button" class="mi" data-m="close">Fechar</button>`}}
+  });
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+}
+function itemMenu(i){
+  const b=bandOf(i.b);if(!b)return;applyCtx(b.agency_id);curKind=b.kind||'band';
+  const isS=i.k==='s',what=isS?'data':K('tour').toLowerCase(),nm=(i.name||'').trim()||(isS?'Data sem nome':'Sem nome');
+  $('#ovl').innerHTML=`<div class="ov sheetov" data-a="mclose"><div class="sheet msheet" role="dialog" aria-label="Opções de ${esc(nm)}">
+    <div class="mhead" style="--c:${col(b.color)}"><span class="sq"></span><div><b>${esc(nm)}</b><span class="k">${esc(b.name)}</span></div></div>
+    <div id="mbody"><button type="button" class="mi" data-m="open">Abrir</button><button type="button" class="mi" data-m="edit">Editar</button><button type="button" class="mi danger" data-m="ask">Apagar</button><button type="button" class="mi" data-m="close">Cancelar</button></div></div></div>`;
+  const ov=$('#ovl .ov');ov.querySelector('.mi').focus();
+  const hash=isS?`s-${i.b}--${i.t}--${i.s}`:`t-${i.b}--${i.t}`;
+  ov.addEventListener('click',async e=>{
+    if(e.target===ov){closeMenu();return}
+    const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m,mb=$('#mbody');
+    if(m==='close')closeMenu();
+    if(m==='open'){$('#ovl').innerHTML='';location.hash=hash}
+    if(m==='edit'){$('#ovl').innerHTML='';S.autoEdit={k:i.k,id:isS?i.s:i.t,at:Date.now()};if(location.hash==='#'+hash)route();else location.hash=hash}
+    if(m==='ask'){let n=0;
+      if(!isS){mb.innerHTML='<p class="note">A contar datas…</p>';try{n=(await sb.from('shows').select('id',{count:'exact',head:true}).eq('tour_id',i.t)).count||0}catch(_){mb.innerHTML='<p class="note">Não foi possível ler os dados.</p><button type="button" class="mi" data-m="close">Fechar</button>';return}}
+      mb.innerHTML=`<p class="warn"><b>Apagar ${esc(nm)}?</b><br>${isS?'Isto apaga esta data, os riders e os ficheiros dela.':`Isto apaga esta ${what}, ${n} ${n===1?'data':'datas'} e os riders e ficheiros delas.`} Não dá para desfazer.</p>
+        <button type="button" class="mi pri" data-m="del">Apagar definitivamente</button><button type="button" class="mi" data-m="close">Cancelar</button>`}
+    if(m==='del'){mb.innerHTML='<p class="note">A apagar…</p>';
+      try{if(S.offAt||!navigator.onLine)throw{offline:1};
+        const rows=await q(isS?sb.from('shows').select('data').eq('id',i.s):sb.from('shows').select('data').eq('tour_id',i.t));
+        const ps=[];rows.forEach(r=>docPaths(r.data?.docs).forEach(x=>ps.push(x)));
+        await q(isS?sb.from('shows').delete().eq('id',i.s):sb.from('tours').delete().eq('id',i.t));
+        invalidate();await loadBands();
+        if(ps.length)await sb.storage.from('files').remove(ps).catch(()=>{});
+        closeMenu();toast(isS?'Data apagada':K('tour')+' apagada')}
+      catch(err){mb.innerHTML=`<p class="note">${err&&err.offline?'Sem ligação — só consulta.':err&&(err.code==='42501'||err.code==='invalid_argument')?'Não tens permissão para apagar.':'Erro ao apagar. Tenta de novo.'}</p><button type="button" class="mi" data-m="close">Fechar</button>`}}
   });
   ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 }
@@ -1884,7 +1924,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.3';
+const APPV='v1.0.0.5';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
