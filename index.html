@@ -288,7 +288,12 @@ textarea.grow{min-height:44px;resize:none;overflow:hidden;overflow-wrap:anywhere
 .ckv .t-pend .ic{background:#e8a317;color:#111}.ckv .t-pend .st{color:#b07800;font-weight:700}
 .pendbox{background:color-mix(in srgb,#e8a317 22%,var(--panel));border-left:4px solid #e8a317;padding:10px 12px;border-radius:6px;margin:4px 0 8px}
 .case{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .5s ease-out}
-.case.hold{transform:scale(.96)}.it.hold{transform:scale(.98)}
+.case.hold{transform:scale(.96)}.case[data-go],.it[data-go]{touch-action:pan-y}
+.swbg{position:absolute;z-index:0;border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;color:#fff;pointer-events:none}.swbg.del{background:var(--red)}.swbg.ed{background:#2b6cb0}
+.swbg i{font-style:normal;font-size:15px;font-weight:700;opacity:0}.swbg.del .l,.swbg.ed .r{opacity:1}
+.swc{position:absolute;inset:0;z-index:5;display:flex;gap:1px;border-radius:inherit;overflow:hidden;background:var(--line)}
+.swc button{flex:1;border:0;border-radius:0;min-height:48px;font-size:16px;font-weight:700;cursor:pointer;background:var(--panel);color:var(--ink)}
+.swc button.del{background:var(--red);color:#fff}.swc button.ed{background:#2b6cb0;color:#fff}
 .it,.case,.msheet,.mhead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sheetov{align-items:flex-end;padding:0}
 .msheet{border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:min(520px,100%);max-height:calc(100vh - 16px - env(safe-area-inset-top,0px));max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
@@ -682,7 +687,7 @@ function vBands(){
   const nB=listAll.filter(b=>b.kind!=='show').length,nS=listAll.length-nB;
   const chips=`<div class="chips"><button type="button" class="sm" data-go="cal">Calendário</button>${editableAgs().length?'<button type="button" class="sm" data-a="newBand">+ Nova banda</button><button type="button" class="sm" data-a="newProd">+ Novo espetáculo</button>':''}</div>
   <div class="seg hf" role="group" aria-label="Filtrar o que vês">${[['all','Tudo'],['dates','Datas',nxAll.length||null],['bands','Artistas',nB||null],['shows','Espetáculos',nS||null]].map(([k,l,n])=>`<button type="button" data-hf="${k}" aria-pressed="${hf===k}" aria-selected="${hf===k}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>`;
-  return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+(hf==='dates'?(nx.length?'':'<p class="note">Sem datas marcadas.</p>'):`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>${hf==='shows'?'Espetáculos':hf==='bands'?'Artistas':'Início'}</h1><span class="note">${list.length} ${hf==='shows'?(list.length===1?'espetáculo':'espetáculos'):list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista, tour ou data para editar ou apagar':''}</span></div>
+  return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+(hf==='dates'?(nx.length?'':'<p class="note">Sem datas marcadas.</p>'):`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>${hf==='shows'?'Espetáculos':hf==='bands'?'Artistas':'Início'}</h1><span class="note">${list.length} ${hf==='shows'?(list.length===1?'espetáculo':'espetáculos'):list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · desliza um artista, tour ou data: para a direita apaga, para a esquerda edita':''}</span></div>
   <ul class="cases">${list.map(b=>`<li class="case${b.kind==='show'?' isshow':''}" data-q="${esc(((b.name||'')+' '+(b.lineup||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="b-${esc(b._id)}" tabindex="0" role="link"><span class="seam"></span><span class="lat"></span>${b.kind==='show'?'<span class="kt">Espetáculo</span>':''}<h3>${esc(b.name)}</h3><p>${esc(b.lineup||'')}${all&&multiAg?`<span class="agl">${esc(agName(b.agency_id))}</span>`:''}</p></li>`).join('')}
   </ul>${list.length?'':`<p class="note">${hf==='shows'?'Ainda não há espetáculos.':'Ainda não há artistas.'}</p>`}`);
 }
@@ -1450,21 +1455,71 @@ function addChooser(){
     if(t.dataset.m==='close'){closeMenu();return}$('#ovl').innerHTML='';editBand(null,t.dataset.m)});
 }
 /* ---------- Pressão longa nos artistas ---------- */
-const LP={t:null,fired:false,x:0,y:0,el:null};
-const lpClear=()=>{clearTimeout(LP.t);LP.t=null;LP.el?.classList.remove('hold');LP.el=null};
+const LP={fired:false,at:0};
 const LPSEL='.case[data-go],.it[data-go]';
 const lpInfo=c=>{const g=c&&c.dataset.go||'';const m=/^([bts])-([^-].*?)(?:--(.+?))?(?:--(.+))?$/.exec(g);if(!m)return null;
   const k=m[1],bid=k==='b'?m[2]:m[2],tid=k==='b'?null:m[3],sid=k==='s'?m[4]:null;const b=bandOf(bid);if(!b||!canEditAg(b.agency_id))return null;
   return{k,b:bid,t:tid,s:sid,name:(c.querySelector('h3')||c.querySelector('.k b')||{}).textContent||''}};
 const lpOpen=c=>{const i=lpInfo(c);if(!i)return;try{getSelection().removeAllRanges()}catch(_){}if(i.k==='b')bandMenu(i.b);else itemMenu(i)};
-$('#app').addEventListener('pointerdown',e=>{const c=e.target.closest(LPSEL);if(!c||e.button>0||!lpInfo(c))return;
-  LP.fired=false;LP.x=e.clientX;LP.y=e.clientY;LP.el=c;c.classList.add('hold');
-  LP.t=setTimeout(()=>{LP.fired=true;lpClear();try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}lpOpen(c)},550)});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#app').addEventListener(ev,()=>{if(LP.t)lpClear()}));
-$('#app').addEventListener('pointermove',e=>{if(LP.t&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpClear()});
-$('#app').addEventListener('contextmenu',e=>{const c=e.target.closest(LPSEL);if(!c||!lpInfo(c))return;e.preventDefault();lpClear();LP.fired=true;lpOpen(c)});
+/* Deslizar um artista, tour ou data: direita apaga, esquerda edita (pede sempre confirmação) */
+const SWP={c:null,lock:null,x:0,y:0,dx:0,bg:null,pp:null};
+const swClean=()=>document.querySelectorAll('.swc').forEach(x=>x.remove());
+$('#app').addEventListener('pointerdown',e=>{
+  if(e.target.closest('.swc')){return}
+  swClean();
+  if(e.button>0||e.target.closest('input,textarea,select'))return;
+  const c=e.target.closest(LPSEL);if(!c||!lpInfo(c))return;
+  if(e.pointerType==='touch'&&e.clientX<=28)return;
+  Object.assign(SWP,{c,lock:null,x:e.clientX,y:e.clientY,dx:0,bg:null,pp:null})});
+document.addEventListener('pointermove',e=>{
+  const c=SWP.c;if(!c)return;const dx=e.clientX-SWP.x,dy=e.clientY-SWP.y;
+  if(!SWP.lock){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2){SWP.lock='x';
+      const par=c.parentElement;if(getComputedStyle(par).position==='static'){par.style.position='relative';SWP.pp=par}
+      if(getComputedStyle(c).position==='static')c.style.position='relative';c.style.zIndex=2;c.style.transition='none';
+      const bg=document.createElement('div');bg.className='swbg';bg.innerHTML='<i class="l">Apagar</i><i class="r">Editar</i>';
+      Object.assign(bg.style,{top:c.offsetTop+'px',left:c.offsetLeft+'px',width:c.offsetWidth+'px',height:c.offsetHeight+'px'});par.appendChild(bg);SWP.bg=bg;
+      try{getSelection().removeAllRanges()}catch(_){}}
+    else if(Math.abs(dy)>10){SWP.c=null;return}}
+  if(SWP.lock==='x'){const v=Math.max(-160,Math.min(160,dx));SWP.dx=v;c.style.transform=`translateX(${v}px)`;
+    SWP.bg.className='swbg '+(v>0?'del':v<0?'ed':'')}});
+const cardSwEnd=()=>{
+  const c=SWP.c;if(!c)return;SWP.c=null;
+  if(SWP.lock!=='x')return;
+  LP.fired=true;LP.at=Date.now();
+  const dx=SWP.dx,bg=SWP.bg,pp=SWP.pp;
+  c.style.transition='transform .2s';c.style.transform='';
+  setTimeout(()=>{c.style.transition='';c.style.zIndex='';if(bg)bg.remove();if(pp)pp.style.position=''},230);
+  if(Math.abs(dx)>=80){const i=lpInfo(c);if(i){try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}swAsk(c,i,dx>0?'del':'ed')}}};
+document.addEventListener('pointerup',cardSwEnd);document.addEventListener('pointercancel',cardSwEnd);
+function swAsk(c,i,k){
+  const bar=document.createElement('div');bar.className='swc';bar.setAttribute('role','alertdialog');bar.setAttribute('aria-label',(k==='del'?'Apagar ':'Editar ')+(i.name||'').trim());
+  bar._i=i;bar._k=k;bar.innerHTML=`<button type="button" data-sw="no">Cancelar</button><button type="button" class="${k}" data-sw="yes">${k==='del'?'Apagar':'Editar'}</button>`;
+  if(getComputedStyle(c).position==='static')c.style.position='relative';c.appendChild(bar)}
+$('#app').addEventListener('click',e=>{
+  const bt=e.target.closest('.swc [data-sw]');
+  if(!bt){if(e.target.closest('.swc')){e.stopPropagation();e.preventDefault()}return}
+  e.stopPropagation();e.preventDefault();
+  const bar=bt.closest('.swc'),i=bar._i,k=bar._k;bar.remove();
+  if(bt.dataset.sw==='yes')swDo(i,k)},true);
+function swDo(i,k){
+  if(k==='ed'){editItem(i);return}
+  if(i.k==='b'){bandMenu(i.b,'ask');return}
+  if(i.k==='t'){itemMenu(i,'ask');return}
+  delItem(i).then(()=>{toast('Data apagada');refresh()}).catch(err=>toast(err&&err.offline?'Sem ligação — só consulta':err&&(err.code==='42501'||err.code==='invalid_argument')?'Não tens permissão para apagar':'Erro ao apagar. Tenta de novo.'))}
+function editItem(i){
+  const b=bandOf(i.b);if(!b)return;applyCtx(b.agency_id);curKind=b.kind||'band';
+  if(i.k==='b'){editBand(b);return}
+  const isS=i.k==='s',hash=isS?`s-${i.b}--${i.t}--${i.s}`:`t-${i.b}--${i.t}`;
+  S.autoEdit={k:i.k,id:isS?i.s:i.t,at:Date.now()};if(location.hash==='#'+hash)route();else location.hash=hash}
+async function delItem(i){
+  const isS=i.k==='s';if(S.offAt||!navigator.onLine)throw{offline:1};
+  const rows=await q(isS?sb.from('shows').select('data').eq('id',i.s):sb.from('shows').select('data').eq('tour_id',i.t));
+  const ps=[];rows.forEach(r=>docPaths(r.data?.docs).forEach(x=>ps.push(x)));
+  await q(isS?sb.from('shows').delete().eq('id',i.s):sb.from('tours').delete().eq('id',i.t));
+  invalidate();await loadBands();
+  if(ps.length)await sb.storage.from('files').remove(ps).catch(()=>{})}
 $('#app').addEventListener('keydown',e=>{const c=e.target.closest(LPSEL);if(c&&canWrite&&lpInfo(c)&&(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();lpOpen(c)}});
-function bandMenu(id){
+function bandMenu(id,start){
   const b=bandOf(id);if(!b||!canEditAg(b.agency_id))return;applyCtx(b.agency_id);curKind=b.kind||'band';
   $('#ovl').innerHTML=`<div class="ov sheetov" data-a="mclose"><div class="sheet msheet" role="dialog" aria-label="Opções de ${esc(b.name)}">
     <div class="mhead" style="--c:${col(b.color)}"><span class="sq"></span><div><b>${esc(b.name)}</b><span class="k">${esc(b.lineup||'')}</span></div></div>
@@ -1486,8 +1541,9 @@ function bandMenu(id){
       catch(err){mb.innerHTML=`<p class="note">${err&&err.code==='invalid_argument'?'Não tens permissão para apagar.':'Erro ao apagar. Tenta de novo.'}</p><button type="button" class="mi" data-m="close">Fechar</button>`}}
   });
   ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+  if(start==='ask')ov.querySelector('[data-m=ask]').click();
 }
-function itemMenu(i){
+function itemMenu(i,start){
   const b=bandOf(i.b);if(!b)return;applyCtx(b.agency_id);curKind=b.kind||'band';
   const isS=i.k==='s',what=isS?'data':K('tour').toLowerCase(),nm=(i.name||'').trim()||(isS?'Data sem nome':'Sem nome');
   $('#ovl').innerHTML=`<div class="ov sheetov" data-a="mclose"><div class="sheet msheet" role="dialog" aria-label="Opções de ${esc(nm)}">
@@ -1500,22 +1556,18 @@ function itemMenu(i){
     const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m,mb=$('#mbody');
     if(m==='close')closeMenu();
     if(m==='open'){$('#ovl').innerHTML='';location.hash=hash}
-    if(m==='edit'){$('#ovl').innerHTML='';S.autoEdit={k:i.k,id:isS?i.s:i.t,at:Date.now()};if(location.hash==='#'+hash)route();else location.hash=hash}
+    if(m==='edit'){$('#ovl').innerHTML='';editItem(i)}
     if(m==='ask'){let n=0;
       if(!isS){mb.innerHTML='<p class="note">A contar datas…</p>';try{n=(await sb.from('shows').select('id',{count:'exact',head:true}).eq('tour_id',i.t)).count||0}catch(_){mb.innerHTML='<p class="note">Não foi possível ler os dados.</p><button type="button" class="mi" data-m="close">Fechar</button>';return}}
       mb.innerHTML=`<p class="warn"><b>Apagar ${esc(nm)}?</b><br>${isS?'Isto apaga esta data, os riders e os ficheiros dela.':`Isto apaga esta ${what}, ${n} ${n===1?'data':'datas'} e os riders e ficheiros delas.`} Não dá para desfazer.</p>
         <button type="button" class="mi pri" data-m="del">Apagar definitivamente</button><button type="button" class="mi" data-m="close">Cancelar</button>`}
     if(m==='del'){mb.innerHTML='<p class="note">A apagar…</p>';
-      try{if(S.offAt||!navigator.onLine)throw{offline:1};
-        const rows=await q(isS?sb.from('shows').select('data').eq('id',i.s):sb.from('shows').select('data').eq('tour_id',i.t));
-        const ps=[];rows.forEach(r=>docPaths(r.data?.docs).forEach(x=>ps.push(x)));
-        await q(isS?sb.from('shows').delete().eq('id',i.s):sb.from('tours').delete().eq('id',i.t));
-        invalidate();await loadBands();
-        if(ps.length)await sb.storage.from('files').remove(ps).catch(()=>{});
+      try{await delItem(i);
         closeMenu();toast(isS?'Data apagada':K('tour')+' apagada')}
       catch(err){mb.innerHTML=`<p class="note">${err&&err.offline?'Sem ligação — só consulta.':err&&(err.code==='42501'||err.code==='invalid_argument')?'Não tens permissão para apagar.':'Erro ao apagar. Tenta de novo.'}</p><button type="button" class="mi" data-m="close">Fechar</button>`}}
   });
   ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+  if(start==='ask')ov.querySelector('[data-m=ask]').click();
 }
 function closeMenu(){$('#ovl').innerHTML='';refresh()}
 function inviteText(p){const u=location.origin+location.pathname;
@@ -1553,7 +1605,7 @@ async function deleteBandAll(id){
   if(ps.length)await sb.storage.from('files').remove(ps).catch(()=>{});
 }
 $('#app').addEventListener('click',e=>{
-  if(LP.fired){LP.fired=false;e.preventDefault();return}
+  if(LP.fired){LP.fired=false;if(Date.now()-LP.at<600){e.preventDefault();return}}
   const b=e.target.closest('button');
   if(b&&b.dataset.copy!=null){copy(b.dataset.copy);return}
   if(b&&b.dataset.resend){resendInvite(b.dataset.resend);return}
@@ -1983,7 +2035,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.9';
+const APPV='v1.0.0.10';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
