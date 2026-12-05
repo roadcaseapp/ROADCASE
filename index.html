@@ -1305,7 +1305,8 @@ function renderFormRiders(f){const el=f.querySelector('#edFo');if(!el)return;con
 $('#role').addEventListener('change',e=>{role=e.target.value;try{localStorage.setItem('rb-profile',role)}catch(_){}route();toast('Perfil: '+PROFILES.find(x=>x[0]===role)[1])});
 const SCR={},hRank=h=>{h=(h||'').replace(/^#/,'');return h===''?0:h[0]==='s'&&h[1]==='-'?3:h[0]==='t'&&h[1]==='-'?2:1};
 window.addEventListener('scroll',()=>{SCR[location.hash]=window.scrollY||0},{passive:true});
-window.addEventListener('popstate',()=>{S.pop=true});
+document.addEventListener('click',()=>{S.fwd=Date.now()},true);document.addEventListener('keydown',e=>{if(e.key==='Enter')S.fwd=Date.now()},true);
+window.addEventListener('popstate',()=>{S.pop=!(S.fwd&&Date.now()-S.fwd<500)});
 window.addEventListener('hashchange',e=>{
   const oh=e.oldURL?new URL(e.oldURL).hash:'';let nh=location.hash;
   if(S.pop){S.pop=false;const m=/^#s-([^-].*?)--(.+?)--/.exec(oh);
@@ -2090,7 +2091,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.1.0.4';
+const APPV='v1.1.0.5';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
