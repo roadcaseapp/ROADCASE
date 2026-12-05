@@ -2091,7 +2091,18 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.1.0.5';
+const APPV='v1.1.1.0';
+async function appUpdate(){
+  if(!navigator.onLine){toast('Sem ligação à internet');return}
+  toast('A procurar atualização…');
+  let v=null;
+  try{const r=await fetch('sw.js?u='+Date.now(),{cache:'no-store'});const m=/roadcase-(v[\d.]+)/.exec(await r.text());v=m&&m[1]}catch(_){}
+  if(!v){toast('Não consegui verificar. Tenta mais tarde');return}
+  if(v===APPV){toast('Já tens a versão mais recente ('+APPV+')');return}
+  toast('A atualizar para '+v+'…');
+  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(_){}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(_){}
+  setTimeout(()=>location.replace(location.pathname+'?u='+Date.now()+location.hash),500)}
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
@@ -2140,6 +2151,7 @@ function acctMenu(){
     ${/iPhone|iPad/i.test(navigator.userAgent)&&!navigator.standalone?'<p class="note" style="margin:6px 14px">No iPhone: Partilhar → "Adicionar ao ecrã principal" para ter o ícone.</p>':''}
     ${canWrite?'<button type="button" class="mi" data-m="dados">Dados</button>':''}
     ${S.isPA?`<button type="button" class="mi" data-m="pa">Acessos e pedidos${S.paN?` (${S.paN})`:''}</button><button type="button" class="mi" data-m="newag">Criar nova agência</button>`:canAskAg()?'<button type="button" class="mi" data-m="newag">Pedir nova agência</button>':''}
+    <button type="button" class="mi" data-m="upd">Procurar atualização</button>
     <button type="button" class="mi" data-m="help">Ajuda</button>
     <button type="button" class="mi" data-m="out">Terminar sessão</button>
     <button type="button" class="mi danger" data-m="delacc">Apagar conta</button>
@@ -2157,6 +2169,7 @@ function acctMenu(){
     if(m==='pa')platformPanel();
     if(m==='dados')dataMenu();
     if(m==='help'){helpSheet();return}
+    if(m==='upd'){closeMenu();appUpdate();return}
     if(m==='delacc'){deleteAccountFlow();return}
     if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();ocClear();S.offAt=0;offBar();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
   });
