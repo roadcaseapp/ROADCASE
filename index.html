@@ -2,7 +2,7 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://bigjezopztbaiurawhwt.supabase.co; connect-src 'self' https://bigjezopztbaiurawhwt.supabase.co wss://bigjezopztbaiurawhwt.supabase.co https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://bigjezopztbaiurawhwt.supabase.co; connect-src 'self' https://bigjezopztbaiurawhwt.supabase.co wss://bigjezopztbaiurawhwt.supabase.co https://cdnjs.cloudflare.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#151515">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -152,6 +152,7 @@ html,body{overscroll-behavior-y:contain}
 .dotb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:transparent;border-radius:50%}button.dotb{cursor:pointer}button.dotb:hover{background:var(--bg)}.dot{display:block;width:14px;height:14px;border-radius:50%}.dot.red{background:#d33a2c}.dot.green{background:#1f9d6b}
 .ist{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .past{opacity:.55}
+.wx:not(:empty)::before{content:' · '}.wxf:not(:empty)::before{content:none}.wx{white-space:nowrap}
 /* folha */
 .hero{background:var(--panel);border-radius:10px;padding:20px;border:1px solid var(--line);position:relative;margin-top:14px}
 .tapeLbl{position:absolute;top:-12px;left:18px;background:var(--tape);color:var(--tapeInk);font:800 15px/1 "Big Shoulders Display",sans-serif;padding:6px 12px;transform:rotate(-1.5deg)}
@@ -454,6 +455,48 @@ function status(tl){
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Não foi possível copiar')}}
 const loading=m=>`<p class="note">${m}${S.stale?' Sem resposta da base de dados — a tentar…':''}</p>`;
+
+/* ---------- Meteorologia (Open-Meteo: sem chave; só a cidade da data) ---------- */
+const WX_CODE=c=>c===0?['☀️','Céu limpo']:c<=2?['🌤️','Pouco nublado']:c===3?['☁️','Nublado']:c<=48?['🌫️','Nevoeiro']:c<=57?['🌦️','Chuvisco']:c<=67?['🌧️','Chuva']:c<=77?['🌨️','Neve']:c<=82?['🌦️','Aguaceiros']:c<=86?['🌨️','Neve']:['⛈️','Trovoada'];
+const wxMem={};
+const wxLS=(k,v)=>{try{if(v===undefined){const r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(_){return null}};
+const wxKey=c=>(c||'').trim().toLowerCase().replace(/\s+/g,' ');
+async function wxJson(u){const r=await fetch(u);if(!r.ok)throw 0;return r.json()}
+async function wxGeo(city){
+  const k='rc-geo:'+wxKey(city),c=wxLS(k);if(c)return c;
+  const base='https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name='+encodeURIComponent(city);
+  let j=await wxJson(base+'&countryCode=PT');if(!(j.results&&j.results.length))j=await wxJson(base);
+  const g=j.results&&j.results[0];if(!g)return null;
+  const o={la:g.latitude,lo:g.longitude};wxLS(k,o);return o;
+}
+function wxFor(city){
+  const key=wxKey(city);if(!key)return Promise.resolve(null);
+  if(wxMem[key])return wxMem[key];
+  const ck='rc-wx:'+key,c=wxLS(ck);
+  if(c&&Date.now()-c.t<108e5)return wxMem[key]=Promise.resolve(c.d);
+  return wxMem[key]=(async()=>{
+    try{
+      const g=await wxGeo(city);if(!g)return {};
+      const j=await wxJson(`https://api.open-meteo.com/v1/forecast?latitude=${g.la}&longitude=${g.lo}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=16`);
+      const d={},D=j.daily||{};(D.time||[]).forEach((t,i)=>{d[t]={c:D.weather_code[i],mx:D.temperature_2m_max[i],mn:D.temperature_2m_min[i],p:D.precipitation_probability_max[i],w:D.wind_speed_10m_max[i]}});
+      wxLS(ck,{t:Date.now(),d});return d;
+    }catch(_){delete wxMem[key];return null}
+  })();
+}
+const wxTag=(city,date,full)=>city&&date?`<span class="wx${full?' wxf':''}" data-wc="${esc(city)}" data-wd="${esc(date)}"></span>`:'';
+async function wxFill(el){
+  if(el.dataset.ok)return;el.dataset.ok='1';
+  const city=el.dataset.wc,date=el.dataset.wd,n=daysTo(date),full=el.classList.contains('wxf');
+  if(n==null||n<0)return;
+  if(n>15){if(full){const a=day(date);a.setDate(a.getDate()-15);el.textContent='Meteorologia disponível a partir de '+a.getDate()+' '+MESES[a.getMonth()]}return}
+  const d=await wxFor(city);const w=d&&d[date];
+  if(!w){if(full&&d===null)el.textContent='Meteorologia indisponível sem ligação';if(full&&d&&!w)el.textContent='Meteorologia: local não encontrado';return}
+  const [ic,lb]=WX_CODE(w.c),r=x=>Math.round(x);
+  el.textContent=full?`${ic} ${lb} · ${r(w.mn)}° / ${r(w.mx)}° · chuva ${w.p??0}% · vento ${r(w.w)} km/h`:`${ic} ${r(w.mn)}–${r(w.mx)}°`;
+  if(!full)el.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;
+}
+(function(){let t=0;const go=()=>{t=0;document.querySelectorAll('.wx:not([data-ok])').forEach(wxFill)};
+  const a=document.getElementById('app');if(!a)return;new MutationObserver(()=>{if(!t)t=setTimeout(go,50)}).observe(a,{childList:true,subtree:true});go()})();
 const crumbs=parts=>`<nav class="crumbs" aria-label="Caminho">${parts.map(([t,h],i)=>i<parts.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span>${esc(t)}</span>`).join('')}</nav>`;
 const bandOf=id=>S.bands.find(b=>b._id===id);
 const tourOf=id=>S.tours.find(t=>t._id===id);
@@ -567,7 +610,7 @@ function vBands(){
   const nxAll=S.next||[];const nx=hf==='dates'?nxAll:(hf==='all'?nxAll.slice(0,editableAgs().length?3:5):[]);
   const list=listAll.filter(b=>hf==='bands'?b.kind!=='show':hf==='shows'?b.kind==='show':hf==='dates'?false:true);
   const nextHtml=nx.length?`<p class="sect">${canWrite?'Próximas datas':'As próximas datas'}</p><ul class="list nextl">${nx.map(({b,t,s})=>{const d=day(s.date),n=daysTo(s.date);
-    return `<li class="it" data-q="${esc(((b.name||'')+' '+(s.event||'')+' '+(s.city||'')+' '+(s.venue||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
+    return `<li class="it" data-q="${esc(((b.name||'')+' '+(s.event||'')+' '+(s.city||'')+' '+(s.venue||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${wxTag(s.city,s.date)}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
   const agf=multiAg?`<div class="agf" role="group" aria-label="Filtrar por agência"><button type="button" data-agf="all" aria-pressed="${all}">Todas</button>${S.agencies.map(a=>`<button type="button" data-agf="${esc(a.id)}" aria-pressed="${S.filter===a.id}">${esc(a.name)}</button>`).join('')}</div>`:'';
   const nB=listAll.filter(b=>b.kind!=='show').length,nS=listAll.length-nB;
   const chips=`<div class="chips"><button type="button" class="sm" data-go="cal">Calendário</button>${editableAgs().length?'<button type="button" class="sm" data-a="newBand">+ Nova banda</button><button type="button" class="sm" data-a="newProd">+ Novo espetáculo</button>':''}</div>
@@ -622,7 +665,7 @@ function vCal(){
   return crumbs([['Início',''],['Calendário','']])+`<div class="calh"><button type="button" class="sm" data-cm="-1" aria-label="Mês anterior">‹</button><h2>${MESES_L[m-1]} ${y}</h2><button type="button" class="sm" data-cm="1" aria-label="Mês seguinte">›</button></div>
   <div class="cal">${cells}</div>
   ${!S.calOk?loading('A carregar…'):`<p class="sect">${dd?dd.getDate()+' de '+MESES_L[dd.getMonth()]:''} · ${list.length} ${list.length===1?'data':'datas'}</p>
-  ${list.length?`<ul class="list nextl">${list.map(({b,t,s})=>`<li class="it" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${dd.getDate()}</b><span>${MESES[dd.getMonth()]}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?' · '+esc(s.showTime):''}</p></div></li>`).join('')}</ul>`:'<p class="note">Sem datas neste dia.</p>'}`}
+  ${list.length?`<ul class="list nextl">${list.map(({b,t,s})=>`<li class="it" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${dd.getDate()}</b><span>${MESES[dd.getMonth()]}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?' · '+esc(s.showTime):''}${wxTag(s.city,s.date)}</p></div></li>`).join('')}</ul>`:'<p class="note">Sem datas neste dia.</p>'}`}
   <div class="acts" style="margin:14px 0"><button type="button" class="sm" data-a="ics">Exportar para o calendário (.ics)</button></div>
   <p class="note">Leva as datas dos próximos 12 meses para o calendário do telemóvel ou do computador.</p>`;
 }
@@ -708,7 +751,7 @@ function vTour(bid,tid){
   const up=sorted.filter(s=>(daysTo(s.date)??0)>=0),past=sorted.filter(s=>(daysTo(s.date)??0)<0).reverse();
   const item=s=>{const d=day(s.date),n=daysTo(s.date);
     const pill=n==null?'':n===0?'<span class="pill hot">Hoje</span>':n===1?'<span class="pill hot">Amanhã</span>':n>1?`<span class="pill">daqui a ${n} dias</span>`:'<span class="pill">feito</span>';
-    return `<li class="it ${n<0?'past':''}" data-q="${esc(((s.event||'')+' '+(s.city||'')+' '+(s.venue||'')+' '+(s.address||'')).toLowerCase())}" data-go="s-${esc(bid)}--${esc(tid)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||s.address||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${s.lineup?' · '+esc(s.lineup):''}</p></div>${pill}</li>`};
+    return `<li class="it ${n<0?'past':''}" data-q="${esc(((s.event||'')+' '+(s.city||'')+' '+(s.venue||'')+' '+(s.address||'')).toLowerCase())}" data-go="s-${esc(bid)}--${esc(tid)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||s.address||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}${s.lineup?' · '+esc(s.lineup):''}${wxTag(s.city,s.date)}</p></div>${pill}</li>`};
   const add=canWrite?'<li class="it newrow" data-a="newShow" tabindex="0" role="button">+ Adicionar data</li>':'';
   return crumbs([['Início',''],[b.name,'b-'+bid],[t.name,'']])+
   `<div class="head"><div><h1>${esc(t.name)}</h1><span class="note">${esc(b.name)} · ${esc(t.year||'')} · ${sorted.length} ${sorted.length===1?'data':'datas'}</span></div><div class="acts" style="margin:0">${canWrite&&sample?'<button class="sm pri" data-a="import">Importar roadbook</button>':''}${canWrite?`<button class="sm" data-a="editTour">Editar ${K('tour').toLowerCase()}</button><button class="sm" data-a="dupTour">Duplicar</button>`:''}</div></div>
@@ -755,6 +798,7 @@ function vShow(bid,tid,sid){
     <div class="ev"><b>${esc(s.event||'')}</b></div>
     <div class="meta"><span>${esc(fmtDay(s.date))}</span>${s.showTime?`<span>${curKind==='show'?'Início':'Em palco'} ${esc(s.showTime)}${s.duration?' · '+esc(s.duration):''}</span>`:''}${s.client?`<span>Cliente: ${esc(s.client)}</span>`:''}</div>
     <div class="meta"><span>${esc([s.venue,s.address].filter(Boolean).join(' · '))}</span></div>
+    ${s.city?`<div class="meta">${wxTag(s.city,s.date,1)}</div>`:''}
     <div class="acts">${maps?`<a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">Abrir no mapa</a>`:''}${downloads?'<button class="sm pri" data-a="pdf">Exportar PDF</button>':''}<button class="sm" data-a="share">Copiar resumo</button>
     ${canWrite?'<button class="sm" data-a="edit">Editar</button><button class="sm" data-a="dup">Duplicar para nova data</button>':''}</div>
   </div>
@@ -1833,7 +1877,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.0';
+const APPV='v1.0.0.1';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
