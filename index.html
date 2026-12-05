@@ -210,6 +210,7 @@ textarea{min-height:80px}
 .sw input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
 .lrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr)) 44px;gap:6px;margin-bottom:8px;align-items:end;padding-bottom:8px;border-bottom:1px dotted var(--line)}
 .lrow button{padding:0;min-height:44px}
+.ng{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px}.ngh{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ngn{flex:1;font-size:16px;font-weight:500;text-transform:none}.ngh button{min-width:44px;min-height:44px}.nr{grid-template-columns:1fr 44px}.ngi .nr:last-child{border-bottom:0}.sr{position:absolute;left:-9999px}.nr label{position:relative;display:block}.sug{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:210px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px;padding:0 12px;font-weight:400;background:none;color:var(--ink)}.sug button:last-child{border-bottom:0}
 .lrow.pers{grid-template-columns:minmax(0,1fr) auto;align-items:end}
 .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
 .pa{display:flex;gap:6px}.pa [data-cx]{padding:0 12px;white-space:nowrap}.pa [data-del]{width:44px}
@@ -846,7 +847,10 @@ function modal(html,onSubmit,onDelete,onClick){
     if(t.dataset.a==='close')closeModal();
     if(t.dataset.a==='mus'){const fp=formPeople(f.elements.formation?.value).mus;const keep=rowsOf(f,'musicians').filter(c=>!fp.some(m=>m.name===c.name));f.querySelector('[data-list="musicians"]').innerHTML=[...fp,...keep].map(o=>lrow('musicians',o)).join('');toast('Equipa da formação reposta')}
     if(t.dataset.a==='crew'){const fp=formPeople(f.elements.formation?.value).tech;const box=f.querySelector('[data-list="contacts"]');const keep=rowsOf(f,'contacts').filter(c=>!fp.some(m=>m.name===c.name));box.innerHTML=[...fp,...keep].map(o=>lrow('contacts',o)).join('');toast('Equipa da formação reposta')}
-    if(t.dataset.a==='needsdef'){const k='needs_'+t.dataset.fid;f.querySelector(`[data-list="${k}"]`).innerHTML=NEED_DEF.map(o=>lrow(k,o)).join('');toast('Sugestões repostas')}
+    if(t.dataset.a==='needsdef'){const k='needs_'+t.dataset.fid;const box=f.querySelector(`[data-ngs="${k}"]`);box.innerHTML=NEED_SUG.map(([g,l])=>ngroup(k,g,l.map(x=>({l:x})))).join('');toast('Grupos preenchidos com as sugestões')}
+    if(t.dataset.a==='addng'){const k=t.dataset.k,box=f.querySelector(`[data-ngs="${k}"]`);box.querySelector(':scope>.note')?.remove();const d=document.createElement('div');d.innerHTML=ngroup(k,'',[{}]);box.appendChild(d.firstChild);box.lastElementChild.querySelector('.ngn').focus()}
+    if(t.dataset.a==='addni'){const g=t.closest('.ng'),d=document.createElement('div');d.innerHTML=nrow(t.dataset.k,{},'');g.querySelector('.ngi').appendChild(d.firstChild);g.querySelector('.ngi').lastElementChild.querySelector('[data-f=l]').focus()}
+    if(t.dataset.a==='delng'){const g=t.closest('.ng');if(g.querySelector('[data-f=l]')&&[...g.querySelectorAll('[data-f=l]')].some(i=>i.value.trim())&&!t.dataset.sure){t.dataset.sure=1;t.textContent='Remover?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='✕'}},3500);return}g.remove()}
     if(t.dataset.a==='delask'){t.textContent='Confirmar apagar';t.dataset.a='del';return}
     if(t.dataset.a==='del')onDelete();
   });
@@ -898,13 +902,14 @@ async function editBand(b,kind){
 async function editTour(bid,t){
   try{await ensureBandX(bid)}catch(e){toast('Não foi possível ler as formações');return}
   S.forms.forEach(fo=>{FIELDS['needs_'+fo.id]={t:'Itens',f:[['g','Grupo'],['l','Item'],['k','','hidden']]}});
-  const cfgFor=fo=>needsCfg(t,fo.id);
+  const cfgFor=fo=>t&&t.needs&&Array.isArray(t.needs[fo.id])?needsCfg(t,fo.id):[];
   modal(`<h2>${t?'Editar '+K('tour').toLowerCase():K('newTour')}</h2><div class="g">${inp('name','Nome da '+K('tour').toLowerCase(),t?.name||`${K('tour')} ${new Date().getFullYear()}`,'text',1)}${inp('year','Ano',t?.year||new Date().getFullYear(),'number',1)}</div>
   <fieldset><legend>Notas da ${K('tour').toLowerCase()}</legend>${inp('notes','Ex. produtora, booking, rider base',t?.notes)}</fieldset>
   ${S.forms.length?`<fieldset><legend>Necessidades técnicas por formação</legend><p class="note" style="margin-top:0">Cada data mostra uma checklist com os itens da formação dela. Parte das sugestões — acrescenta, edita ou remove. Mudar isto não apaga o que já está confirmado nas datas.</p>
-   ${tabs('nd',S.forms.map(fo=>[fo.id,esc(fo.name),listEd('needs_'+fo.id,cfgFor(fo),' ',`<button type="button" class="sm" data-a="needsdef" data-fid="${esc(fo.id)}">Repor sugestões</button>`),cfgFor(fo).length]))}</fieldset>`:''}`,
+   ${tabs('nd',S.forms.map(fo=>[fo.id,esc(fo.name),needsEd(fo.id,cfgFor(fo)),cfgFor(fo).length]))}</fieldset>`:''}`,
   f=>{const o={name:val(f,'name'),year:+val(f,'year')||new Date().getFullYear(),notes:val(f,'notes')};if(!o.name)return;
-    const needs=Object.fromEntries(S.forms.map(fo=>[fo.id,rowsOf(f,'needs_'+fo.id).map(x=>({k:x.k||slug(x.l).slice(0,40),l:x.l,g:x.g||'Outros'}))]));
+    f.querySelectorAll('.ng').forEach(g=>{const n=g.querySelector('.ngn').value.trim()||'Outros';g.querySelectorAll('[data-f=g]').forEach(i=>i.value=n)});
+    const needs=Object.fromEntries(S.forms.map(fo=>[fo.id,rowsOf(f,'needs_'+fo.id).map(x=>({k:x.k||slug(x.l).slice(0,40),l:x.l,g:x.g||'Outros'}))]).filter(([id,l])=>!t||l.length||Array.isArray(t.needs&&t.needs[id])));
     const row={band_id:bid,agency_id:S.ag,name:o.name,year:o.year,notes:o.notes};if(S.forms.length)row.needs=needs;
     write(()=>t?sb.from('tours').update(row).eq('id',t._id).select().single():sb.from('tours').insert(row).select().single(),r=>{location.hash=`t-${bid}--${r?r.id:''}`})},
   t?()=>{if(S.shows.length){toast('Apaga primeiro as datas desta '+K('tour').toLowerCase());return}write(()=>sb.from('tours').delete().eq('id',t._id),()=>{location.hash='b-'+bid})}:null);
@@ -954,6 +959,30 @@ const lrow=(k,o)=>PERS.includes(k)?(()=>{const F=FIELDS[k].f,has=o.phone||o.emai
   <div class="pg">${pin(k,F[0][0],k==='musicians'?K('musRole'):F[0][1],'',o[F[0][0]])}${pin(k,'name','Nome','',o.name)}</div>
   <div class="pa"><button type="button" class="sm" data-cx aria-expanded="false">Contactos${has?' <span class="dot" aria-label="preenchido"></span>':''}</button><button type="button" class="sm" data-del aria-label="Remover pessoa">✕</button></div>
   <div class="cx" hidden>${pin(k,'phone','Telemóvel','tel',o.phone)}<label>Email<textarea class="grow" data-f="email" rows="1" inputmode="email" autocapitalize="off" spellcheck="false">${esc(o.email||'')}</textarea></label></div></div>`})():`<div class="lrow" data-row="${k}">${FIELDS[k].f.map(([fk,l,ty])=>ty==='hidden'?`<input type="hidden" data-f="${fk}" value="${esc(o[fk]||'')}">`:`<label>${l}<input data-f="${fk}" type="${ty||'text'}" value="${esc(o[fk]||'')}"></label>`).join('')}<button type="button" class="sm" data-del aria-label="Remover linha">✕</button></div>`;
+const NEED_SUG=[
+ ['Palco',['Avançado / passerelle','Escadas de acesso frontline','Abas técnicas','Estrados','Grades de segurança','Energia / Gerador']],
+ ['Acessos e cargas',['Rampa load in/out','Empilhador / elevador','Estacionamento']],
+ ['SFX',['CO2','Fogo','Confettis','Pirotecnia']],
+ ['Vídeo e Backstage',['Ecrãs LED / vídeo','Camarins','Catering','WC']],
+ ['Iluminação',['Followspot','Torre Followspot','Blackout recinto/venue']]];
+const gKey=g=>String(g||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');
+const sugFor=g=>{const k=gKey(g),m=NEED_SUG.find(([n])=>gKey(n)===k);return m?m[1]:[]};
+const hideSug=()=>document.querySelectorAll('.sug').forEach(x=>x.remove());
+function showSug(inp){hideSug();const grp=inp.closest('.ng');if(!grp)return;
+  const used=[...grp.querySelectorAll('[data-f=l]')].filter(i=>i!==inp).map(i=>i.value.trim().toLowerCase()),q=inp.value.trim().toLowerCase();
+  const opts=sugFor(grp.querySelector('.ngn').value).filter(x=>{const l=x.toLowerCase();return !used.includes(l)&&l!==q&&(!q||l.includes(q))});
+  if(!opts.length)return;const d=document.createElement('div');d.className='sug';d.setAttribute('role','listbox');
+  d.innerHTML=opts.map(x=>`<button type="button" role="option" data-sug="${esc(x)}">${esc(x)}</button>`).join('');inp.closest('label').appendChild(d)}
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('.ng [data-f=l]'))showSug(t);else if(!(t.closest&&t.closest('.sug')))hideSug()});
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.ng [data-f=l]'))showSug(e.target)});
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('[data-sug]'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sug]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const inp=b.closest('label').querySelector('[data-f=l]');inp.value=b.dataset.sug;hideSug();inp.focus({preventScroll:true});hideSug()},true);
+const nrow=(k,o,g)=>`<div class="lrow nr" data-row="${k}"><input type="hidden" data-f="g" value="${esc(g||o.g||'')}"><input type="hidden" data-f="k" value="${esc(o.k||'')}"><label><span class="sr">Item</span><input data-f="l" value="${esc(o.l||'')}" placeholder="Toca para ver sugestões" autocomplete="off"></label><button type="button" class="sm" data-del aria-label="Remover item">✕</button></div>`;
+const ngroup=(k,g,items)=>`<div class="ng"><div class="ngh"><input class="ngn" list="ngnames" value="${esc(g)}" placeholder="Nome do grupo" aria-label="Nome do grupo" autocomplete="off"><button type="button" class="sm" data-a="delng" aria-label="Remover grupo">✕</button></div><div class="ngi">${items.map(o=>nrow(k,o,g)).join('')}</div><button type="button" class="sm" data-a="addni" data-k="${k}">+ Item</button></div>`;
+const needsEd=(fid,cfg)=>{const k='needs_'+fid;const gs=[...new Set(cfg.map(x=>x.g||'Outros'))];
+  const groups=cfg.length?gs.map(g=>ngroup(k,g,cfg.filter(x=>(x.g||'Outros')===g))):NEED_SUG.map(([g])=>ngroup(k,g,[{}]));
+  return `<datalist id="ngnames">${NEED_SUG.map(([g])=>`<option value="${esc(g)}">`).join('')}</datalist><div class="ngs" data-ngs="${k}">${groups.join('')}</div><div class="acts"><button type="button" class="sm" data-a="addng" data-k="${k}">+ Grupo</button><button type="button" class="sm" data-a="needsdef" data-fid="${esc(fid)}">Preencher com todas as sugestões</button></div>`};
 const listEd=(k,arr,title,extra)=>`<fieldset><legend>${title||FIELDS[k].t}</legend><div data-list="${k}">${(arr||[]).map(o=>lrow(k,o)).join('')}</div><div class="acts" style="margin-top:0"><button type="button" class="sm" data-addrow="${k}">+ Linha</button>${extra||''}</div></fieldset>`;
 const rowsOf=(f,k)=>[...f.querySelectorAll(`[data-row="${k}"]`)].map(r=>{const x={};r.querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim())x[i.dataset.f]=i.value.trim()});return x}).filter(x=>{const n=Object.keys(x).filter(z=>z!=='id'&&z!=='k').length;
   if(k==='contacts'||k==='musicians')return n>1;if(k.startsWith('needs_'))return !!x.l;if(k==='bills')return !!(x.company||x.nif);return n>0});
@@ -1782,7 +1811,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v33';
+const APPV='v34';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
