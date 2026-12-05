@@ -1433,6 +1433,10 @@ function parentHash(){const p=parse();if(p.v==='show')return `t-${p.b}--${p.t}`;
   document.addEventListener('touchend',()=>{if(!sw)return;const go=sw.lock==='x'&&sw.dx>=90;sw=null;reset();if(go){const h=parentHash();if(h!==null){location.hash=h;window.scrollTo(0,0)}}});
   document.addEventListener('touchcancel',()=>{sw=null;reset()});
 }
+/* Na página de início, o gesto/botão de voltar não sai da app */
+{const u=()=>location.pathname+location.search;
+  if(!location.hash)history.pushState({rc:1},'',u());
+  window.addEventListener('popstate',()=>{if(!location.hash&&S.me)history.pushState({rc:1},'',u())})}
 /* Com uma janela aberta, o scroll é só da janela (nunca da página por baixo) */
 (function(){
   const ovl=$('#ovl');let ty=0,tx=0;
@@ -2082,7 +2086,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.1.0.2';
+const APPV='v1.1.0.3';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
