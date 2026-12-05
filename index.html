@@ -1891,9 +1891,9 @@ function drawIcon(){const c=document.createElement('canvas');c.width=c.height=25
 /* ---------- Arranque ---------- */
 const t0=Date.now();
 let hid=false;
-function hideSplash(){if(hid)return;hid=true;const w=Math.max(0,2400-(Date.now()-t0));
+function hideSplash(){if(hid)return;hid=true;const w=Math.max(0,1200-(Date.now()-t0));
   setTimeout(()=>{const sp=$('#splash');msg('Burra carregada!');sp.classList.add('done');
-    setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},1100)},w)}
+    setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),300)},700)},w)}
 const msg=m=>{const p=$('#splashMsg');if(p)p.textContent=m};
 /* ---------- Conta, agências e equipa ---------- */
 const ROLES=[['admin','Admin','Gere tudo, incluindo a equipa'],['editor','Editor','Cria e edita bandas, tours e datas'],['viewer','Consulta','Só vê (músicos, técnicos)']];
