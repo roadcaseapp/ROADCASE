@@ -1311,6 +1311,7 @@ window.addEventListener('hashchange',e=>{
   const oh=e.oldURL?new URL(e.oldURL).hash:'';let nh=location.hash;
   if(S.pop){S.pop=false;const m=/^#s-([^-].*?)--(.+?)--/.exec(oh);
     if(m&&hRank(nh)===0&&nh!=='#t-'+m[1]+'--'+m[2]){nh='#t-'+m[1]+'--'+m[2];history.replaceState(null,'',location.pathname+location.search+nh)}}
+  if(S.pop&&S.me&&(oh===''||oh==='#')&&nh!==''&&nh!=='#'){nh='';history.replaceState({rc:1},'',location.pathname+location.search)}
   const up=hRank(nh)<hRank(oh)&&SCR[nh]>0;
   if(!up)SCR[nh]=0;
   S.rs=up?{y:SCR[nh],until:Date.now()+2000}:null;
@@ -2091,7 +2092,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.1.1.0';
+const APPV='v1.1.1.1';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
