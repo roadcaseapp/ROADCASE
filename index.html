@@ -15,6 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: backstage, direto — informação que se lê a correr num corredor de palco.
@@ -168,7 +169,16 @@ html,body{overscroll-behavior-y:contain}
 @keyframes wxbolt{0%,58%,64%,72%,100%{opacity:1}61%,68%{opacity:.15}}@keyframes wxtw{50%{opacity:.25}}
 .wxs .hrs .wi *,.wxbig .wi *{animation:none!important}.wxbig .wi .wr{animation:wxrot 28s linear infinite!important}
 @media(prefers-reduced-motion:reduce){.wi *{animation:none!important}}
-.hero[data-wk]{overflow:visible}.hero .wxi{pointer-events:auto!important;cursor:pointer;padding:6px}
+.hero[data-wk]{overflow:visible}
+html{-webkit-tap-highlight-color:transparent}
+.skel i{display:block;height:84px;margin:10px 0;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.it,.case,button,.mi{transition:transform .12s ease-out,opacity .12s}
+.it:active,.case:active{transform:scale(.985)}button:active,.mi:active{transform:scale(.98);opacity:.75}
+@media(prefers-reduced-motion:no-preference){
+.skel i{background:linear-gradient(90deg,var(--panel) 25%,var(--line) 50%,var(--panel) 75%);background-size:200% 100%;animation:skel 1.3s linear infinite}@keyframes skel{to{background-position:-200% 0}}
+#app.pgin>*{animation:pgin .2s ease-out}@keyframes pgin{from{opacity:0;transform:translateY(8px)}}
+.ov{animation:ovin .16s ease-out}.ov .sheet{animation:shin .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes ovin{from{opacity:0}}@keyframes shin{from{opacity:0;transform:translateY(22px)}}}.hero .wxi{pointer-events:auto!important;cursor:pointer;padding:6px}
 .wxs .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.wxs .grid div{background:var(--bg);border-radius:8px;padding:10px}.wxs .grid b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.wxs .grid span{font-size:18px;font-weight:600}.wxs .grid small{display:block;color:var(--mute);font-size:13px}
 .wxs .hrs{touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.wxs .hrs div{flex:0 0 56px;text-align:center;background:var(--bg);border-radius:8px;padding:8px 2px;font-size:13px}.wxs .hrs i{display:block;font-style:normal;font-size:22px;margin:2px 0}.wxs .hrs b{display:block;font-size:12px;color:var(--mute)}
 .hero[data-wk] h1,.hero[data-wk] .ev,.hero[data-wk] .meta,.hero[data-wk] .note{padding-right:84px}
@@ -480,7 +490,7 @@ function status(tl){
 }
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Não foi possível copiar')}}
-const loading=m=>`<p class="note">${m}${S.stale?' Sem resposta da base de dados — a tentar…':''}</p>`;
+const loading=m=>`<div class="skel" role="status" aria-label="${m}"><i></i><i></i><i></i></div>${S.stale?'<p class="note">Sem resposta da base de dados — a tentar…</p>':''}`;
 
 /* ---------- Meteorologia (Open-Meteo: sem chave; só a cidade da data) ---------- */
 const WX_LB={0:'Céu limpo',1:'Maioritariamente limpo',2:'Pouco nublado',3:'Nublado',45:'Nevoeiro',48:'Nevoeiro gelado',51:'Chuvisco fraco',53:'Chuvisco',55:'Chuvisco forte',56:'Chuvisco gelado',57:'Chuvisco gelado',61:'Chuva fraca',63:'Chuva',65:'Chuva forte',66:'Chuva gelada',67:'Chuva gelada',71:'Neve fraca',73:'Neve',75:'Neve forte',77:'Granizo fino',80:'Aguaceiros',81:'Aguaceiros',82:'Aguaceiros fortes',85:'Aguaceiros de neve',86:'Aguaceiros de neve',95:'Trovoada',96:'Trovoada com granizo',99:'Trovoada com granizo'};
@@ -611,16 +621,24 @@ async function loadBands(){let qb=sb.from('bands').select('*');if(S.filter&&S.fi
 const agName=id=>(S.agencies.find(a=>a.id===id)||{}).name||'';
 const canEditAg=id=>{const a=S.agencies.find(x=>x.id===id);return !!a&&!!a._mem&&['admin','editor'].includes(a._mem.role)};
 const editableAgs=()=>S.agencies.filter(a=>canEditAg(a.id)).filter(a=>S.filter==='all'||a.id===S.filter);
+const MC={};
 function subTours(b){
-  if(S.tB===b)return;S.tB=b;S.tours=[];S.toursOk=false;S.tsum={};
-  qc('tsum:'+b,()=>sb.rpc('band_tour_summary',{p_band:b})).then(r=>{if(S.tB!==b)return;S.tsum={};(r||[]).forEach(x=>S.tsum[x.tour_id]=x);refresh()}).catch(()=>{});
-  qc('tours:'+b,()=>sb.from('tours').select('*').eq('band_id',b)).then(r=>{if(S.tB!==b)return;S.tours=r.map(withId);S.toursOk=true;refresh()}).catch(()=>{S.toursOk=true;refresh();toast(offErr('Erro ao ler tours'))});
+  if(S.tB===b)return;S.tB=b;const c=MC['t:'+b];S.tours=c?c.tours:[];S.toursOk=!!c;S.tsum=c?c.tsum:{};
+  const pS=qc('tsum:'+b,()=>sb.rpc('band_tour_summary',{p_band:b})).catch(()=>null);
+  qc('tours:'+b,()=>sb.from('tours').select('*').eq('band_id',b)).then(async r=>{
+    const rs=await pS;if(S.tB!==b)return;const tsum={};(rs||[]).forEach(x=>tsum[x.tour_id]=x);const tours=r.map(withId);
+    const same=S.toursOk&&JSON.stringify(tours)===JSON.stringify(S.tours)&&(rs===null||JSON.stringify(tsum)===JSON.stringify(S.tsum));
+    S.tours=tours;S.toursOk=true;if(rs!==null)S.tsum=tsum;MC['t:'+b]={tours,tsum:S.tsum};if(!same)refresh()
+  }).catch(()=>{S.toursOk=true;refresh();toast(offErr('Erro ao ler tours'))});
 }
 function subShows(b,t){
-  const k=b+'/'+t;if(S.sKey===k)return;S.sKey=k;S.shows=[];S.showsOk=false;
-  qc('shows:'+t,()=>sb.rpc('tour_shows',{p_tour:t})).then(r=>{if(S.sKey!==k)return;S.shows=r.map(x=>({...(x.data||{}),_id:x.id,_sections:x.sections}));S.showsOk=true;refresh()}).catch(()=>{S.showsOk=true;refresh();toast(offErr('Erro ao ler datas'))});
+  const k=b+'/'+t;if(S.sKey===k)return;S.sKey=k;const c=MC['s:'+t];S.shows=c||[];S.showsOk=!!c;
+  qc('shows:'+t,()=>sb.rpc('tour_shows',{p_tour:t})).then(r=>{if(S.sKey!==k)return;
+    const v=r.map(x=>({...(x.data||{}),_id:x.id,_sections:x.sections}));const same=S.showsOk&&JSON.stringify(v)===JSON.stringify(S.shows);
+    S.shows=v;S.showsOk=true;MC['s:'+t]=v;if(!same)refresh()
+  }).catch(()=>{S.showsOk=true;refresh();toast(offErr('Erro ao ler datas'))});
 }
-function invalidate(){S.tB=null;S.sKey=null;S.nextAt=0;S.bandX=null;S.xP=null}
+function invalidate(){for(const k in MC)delete MC[k];S.tB=null;S.sKey=null;S.nextAt=0;S.bandX=null;S.xP=null}
 /* Extras do artista: formações (todos), pessoas / entidades / estado dos convites (gestores) */
 S.forms=[];S.people=[];S.fm=[];S.bils=[];S.pst={};S.bandX=null;S.xOk=false;S.xP=null;
 const formOf=id=>S.forms.find(f=>f.id===id);
@@ -944,13 +962,15 @@ $('#side').addEventListener('click',e=>{const el=e.target.closest('[data-go]');i
 window.addEventListener('resize',()=>{const h=document.querySelector('header.bar');if(h)document.documentElement.style.setProperty('--barh',h.offsetHeight+'px')});
 function route(){
   path=parse();cur=null;const app=$('#app');
-  if(!S.me){setCtx(null);$('#acct').hidden=true;$('#bell').hidden=true;$('#bellN').hidden=true;S.nt=[];const tb=$('#tstb');if(tb)tb.hidden=true;app.innerHTML=vLogin();renderSide();return}
-  if(!S.ag){setCtx(null);app.innerHTML=vNoAgency();renderSide();return}
+  const paint=h=>{if(h!==S.lastHtml){app.innerHTML=h;S.lastHtml=h}};
+  if(!S.me){setCtx(null);$('#acct').hidden=true;$('#bell').hidden=true;$('#bellN').hidden=true;S.nt=[];const tb=$('#tstb');if(tb)tb.hidden=true;paint(vLogin());renderSide();return}
+  if(!S.ag){setCtx(null);paint(vNoAgency());renderSide();return}
   if(path.b){const bb=bandOf(path.b);if(bb&&bb.agency_id!==S.ag)applyCtx(bb.agency_id)}
   curKind=(path.b&&bandOf(path.b)||{}).kind||'band';updBadge();
   if(S.qk!==location.hash){S.qk=location.hash;S.q=''}
-  app.innerHTML=path.v==='team'?vTeam():path.v==='cal'?vCal():path.v==='dia'?vDia():path.v==='merch'?vMerch(path.b):path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands();
+  paint(path.v==='team'?vTeam():path.v==='cal'?vCal():path.v==='dia'?vDia():path.v==='merch'?vMerch(path.b):path.v==='band'?vBand(path.b):path.v==='tour'?vTour(path.b,path.t):path.v==='show'?vShow(path.b,path.t,path.s):vBands());
   renderSide();applyQ();
+  if(S.rs){if(Date.now()>S.rs.until)S.rs=null;else{window.scrollTo(0,S.rs.y);if(Math.abs((window.scrollY||0)-S.rs.y)<2)S.rs=null}}
   const ae=S.autoEdit;if(ae){if(ae.k==='s'&&path.v==='show'&&path.s===ae.id&&cur){S.autoEdit=null;const c=cur;setTimeout(()=>editShow(c,false),0)}
     else if(ae.k==='t'&&path.v==='tour'&&path.t===ae.id&&tourOf(ae.id)){S.autoEdit=null;const t=tourOf(ae.id),b=path.b;setTimeout(()=>editTour(b,t),0)}
     else if(Date.now()-ae.at>15000)S.autoEdit=null}
@@ -1270,7 +1290,18 @@ function renderFormRiders(f){const el=f.querySelector('#edFo');if(!el)return;con
 
 /* ---------- Eventos ---------- */
 $('#role').addEventListener('change',e=>{role=e.target.value;try{localStorage.setItem('rb-profile',role)}catch(_){}route();toast('Perfil: '+PROFILES.find(x=>x[0]===role)[1])});
-window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+const SCR={},hRank=h=>{h=(h||'').replace(/^#/,'');return h===''?0:h[0]==='s'&&h[1]==='-'?3:h[0]==='t'&&h[1]==='-'?2:1};
+window.addEventListener('scroll',()=>{SCR[location.hash]=window.scrollY||0},{passive:true});
+window.addEventListener('hashchange',e=>{
+  const oh=e.oldURL?new URL(e.oldURL).hash:'',nh=location.hash,up=hRank(nh)<hRank(oh)&&SCR[nh]>0;
+  if(!up)SCR[nh]=0;
+  S.rs=up?{y:SCR[nh],until:Date.now()+2000}:null;
+  route();
+  if(!up)window.scrollTo(0,0);
+  const a=$('#app');a.classList.remove('pgin');void a.offsetWidth;a.classList.add('pgin')});
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#app [data-go]');if(!c||!S.me)return;
+  const m=/^([bt])-([^-].*?)(?:--(.+))?$/.exec(c.dataset.go||'');if(!m)return;
+  try{subBandX(m[2]);if(m[1]==='b')subTours(m[2]);else if(m[3]){subTours(m[2]);subShows(m[2],m[3])}}catch(_){}},{passive:true});
 $('#home').addEventListener('click',()=>{location.hash=''});
 $('#home').addEventListener('keydown',e=>{if(e.key==='Enter')location.hash=''});
 function act(el){
@@ -2035,7 +2066,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.10';
+const APPV='v1.1.0.0';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>

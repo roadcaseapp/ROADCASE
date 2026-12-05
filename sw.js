@@ -1,6 +1,6 @@
 // Roadcase — cache simples para abrir mais depressa e funcionar com rede fraca.
 // Páginas e configuração: tenta sempre a rede primeiro; usa a cópia guardada se não houver rede.
-const CACHE = 'roadcase-v1.0.0.10';
+const CACHE = 'roadcase-v1.1.0.0';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 // Peças externas necessárias para a app arrancar sem rede (iguais às do index.html).
 const CDN = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
@@ -17,9 +17,17 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const own = u.origin === location.origin;
   if (!own && !CDN_HOSTS.includes(u.hostname)) return; // dados do Supabase vão sempre à rede
-  e.respondWith(fetch(e.request).then(r => { if (r.ok && (r.type === 'basic' || r.type === 'cors')) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })
-    .catch(() => caches.match(e.request).then(r => r || (own ? caches.match('./index.html') : Response.error()))));
+  const net = fetch(e.request).then(r => { if (r.ok && (r.type === 'basic' || r.type === 'cors')) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; });
+  const fallback = () => caches.match(e.request).then(r => r || (own ? caches.match('./index.html') : null));
+  // Rede primeiro (para receber atualizações); se demorar mais de 2,5 s usa a cópia guardada, para a app abrir logo com rede fraca.
+  e.respondWith(new Promise(res => {
+    let done = false;
+    const t = setTimeout(() => { fallback().then(c => { if (c && !done) { done = true; res(c); } }); }, 2500);
+    net.then(r => { if (!done) { done = true; clearTimeout(t); res(r); } })
+      .catch(() => { clearTimeout(t); fallback().then(c => { if (!done) { done = true; res(c || Response.error()); } }); });
+  }));
 });
+
 
 // Notificações push: mostra o aviso e abre a data certa ao tocar.
 self.addEventListener('push', e => {
