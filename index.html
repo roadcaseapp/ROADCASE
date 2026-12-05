@@ -152,12 +152,11 @@ html,body{overscroll-behavior-y:contain}
 .dotb{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:transparent;border-radius:50%}button.dotb{cursor:pointer}button.dotb:hover{background:var(--bg)}.dot{display:block;width:14px;height:14px;border-radius:50%}.dot.red{background:#d33a2c}.dot.green{background:#1f9d6b}
 .ist{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .past{opacity:.55}
-.it[data-wk] .d{position:relative;overflow:hidden;border:0;border-radius:8px;padding:10px 6px;color:#fff;background:var(--wg)}
-.it[data-wk] .d b,.it[data-wk] .d span{position:relative;z-index:1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-.it[data-wk] .d::before{content:var(--wi);position:absolute;right:-6px;top:-8px;font-size:46px;opacity:.38;line-height:1}
-.it[data-wk=sun]{--wg:linear-gradient(160deg,#f6b73c,#e8702a)}.it[data-wk=cloud]{--wg:linear-gradient(160deg,#8f9eb0,#5b6b7e)}
-.it[data-wk=rain]{--wg:linear-gradient(160deg,#4f7092,#2b4560)}.it[data-wk=storm]{--wg:linear-gradient(160deg,#544d70,#25223a)}
-.it[data-wk=snow]{--wg:linear-gradient(160deg,#a9c4de,#6f8fae)}.it[data-wk=fog]{--wg:linear-gradient(160deg,#a2abb0,#6f787e)}
+.it[data-wk]{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--panel) 38%,var(--wg))}
+.it[data-wk] .wxi{position:absolute;right:14px;top:50%;transform:translateY(-50%);text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+.it[data-wk] .wxi i{display:block;font-style:normal;font-size:48px;line-height:1}.it[data-wk] .wxi small{display:block;font-size:13px;font-weight:700;margin-top:2px}
+.it[data-wk]>div:nth-child(2){padding-right:84px}
+.it[data-wk=sun]{--wg:#f2a33a}.it[data-wk=cloud]{--wg:#7d8da0}.it[data-wk=rain]{--wg:#4a6b8d}.it[data-wk=storm]{--wg:#4d476a}.it[data-wk=snow]{--wg:#8fb0d0}.it[data-wk=fog]{--wg:#8e979d}
 .wx:not(:empty)::before{content:' · '}.wxf:not(:empty)::before{content:none}.wx{white-space:nowrap}
 /* folha */
 .hero{background:var(--panel);border-radius:10px;padding:20px;border:1px solid var(--line);position:relative;margin-top:14px}
@@ -500,7 +499,7 @@ async function wxFill(el){
   if(!w){if(full&&d===null)el.textContent='Meteorologia indisponível sem ligação';if(full&&d&&!w)el.textContent='Meteorologia: local não encontrado';return}
   const [ic,lb]=WX_CODE(w.c),r=x=>Math.round(x);
   el.textContent=full?`${ic} ${lb} · ${r(w.mn)}° / ${r(w.mx)}° · chuva ${w.p??0}% · vento ${r(w.w)} km/h`:`${ic} ${r(w.mn)}–${r(w.mx)}°`;
-  if(el.dataset.bg){const it=el.closest('.it');if(it){it.dataset.wk=wxKind(w.c);it.style.setProperty('--wi',JSON.stringify(ic))}}
+  if(el.dataset.bg){const it=el.closest('.it');el.textContent='';if(it&&!it.querySelector('.wxi')){it.dataset.wk=wxKind(w.c);const x=document.createElement('div');x.className='wxi';x.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;const i=document.createElement('i');i.textContent=ic;const m=document.createElement('small');m.textContent=`${r(w.mn)}–${r(w.mx)}°`;x.append(i,m);it.appendChild(x)}return}
   if(!full)el.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;
 }
 (function(){let t=0;const go=()=>{t=0;document.querySelectorAll('.wx:not([data-ok])').forEach(wxFill)};
@@ -1885,7 +1884,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.2';
+const APPV='v1.0.0.3';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
