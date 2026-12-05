@@ -157,7 +157,9 @@ html,body{overscroll-behavior-y:contain}
 [data-wk] .wxi i{display:block;font-style:normal;font-size:48px;line-height:1}[data-wk] .wxi small{display:block;font-size:13px;font-weight:700;margin-top:2px}
 .it[data-wk]>div:nth-child(2){padding-right:84px}
 [data-wk=sun]{--wg:#f2a33a}[data-wk=cloud]{--wg:#7d8da0}[data-wk=rain]{--wg:#4a6b8d}[data-wk=storm]{--wg:#4d476a}[data-wk=snow]{--wg:#8fb0d0}[data-wk=fog]{--wg:#8e979d}
-.hero[data-wk]{overflow:visible}
+.hero[data-wk]{overflow:visible}.hero .wxi{pointer-events:auto!important;cursor:pointer;padding:6px}
+.wxs .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.wxs .grid div{background:var(--bg);border-radius:8px;padding:10px}.wxs .grid b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.wxs .grid span{font-size:18px;font-weight:600}.wxs .grid small{display:block;color:var(--mute);font-size:13px}
+.wxs .hrs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.wxs .hrs div{flex:0 0 56px;text-align:center;background:var(--bg);border-radius:8px;padding:8px 2px;font-size:13px}.wxs .hrs i{display:block;font-style:normal;font-size:22px;margin:2px 0}.wxs .hrs b{display:block;font-size:12px;color:var(--mute)}
 .hero[data-wk] h1,.hero[data-wk] .ev,.hero[data-wk] .meta,.hero[data-wk] .note{padding-right:84px}
 .wx:not(:empty)::before{content:' · '}.wxf:not(:empty)::before{content:none}.wx{white-space:nowrap}.wxf{white-space:normal}
 /* folha */
@@ -480,13 +482,15 @@ async function wxGeo(city){
 function wxFor(city){
   const key=wxKey(city);if(!key)return Promise.resolve(null);
   if(wxMem[key])return wxMem[key];
-  const ck='rc-wx:'+key,c=wxLS(ck);
+  const ck='rc-wx2:'+key,c=wxLS(ck);
   if(c&&Date.now()-c.t<108e5)return wxMem[key]=Promise.resolve(c.d);
   return wxMem[key]=(async()=>{
     try{
       const g=await wxGeo(city);if(!g)return {};
-      const j=await wxJson(`https://api.open-meteo.com/v1/forecast?latitude=${g.la}&longitude=${g.lo}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=16`);
-      const d={},D=j.daily||{};(D.time||[]).forEach((t,i)=>{d[t]={c:D.weather_code[i],mx:D.temperature_2m_max[i],mn:D.temperature_2m_min[i],p:D.precipitation_probability_max[i],w:D.wind_speed_10m_max[i]}});
+      const j=await wxJson(`https://api.open-meteo.com/v1/forecast?latitude=${g.la}&longitude=${g.lo}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&timezone=auto&forecast_days=16`);
+      const d={},D=j.daily||{};const H=j.hourly||{},A=(k,i)=>D[k]&&D[k][i];
+      (D.time||[]).forEach((t,i)=>{const hr=[];(H.time||[]).forEach((ht,n)=>{if(ht.slice(0,10)===t)hr.push([+ht.slice(11,13),H.temperature_2m[n],H.precipitation_probability[n],H.weather_code[n],H.wind_speed_10m[n]])});
+        d[t]={c:D.weather_code[i],mx:D.temperature_2m_max[i],mn:D.temperature_2m_min[i],p:D.precipitation_probability_max[i],w:D.wind_speed_10m_max[i],am:A('apparent_temperature_max',i),an:A('apparent_temperature_min',i),ps:A('precipitation_sum',i),g:A('wind_gusts_10m_max',i),uv:A('uv_index_max',i),sr:A('sunrise',i),ss:A('sunset',i),hr}});
       wxLS(ck,{t:Date.now(),d});return d;
     }catch(_){delete wxMem[key];return null}
   })();
@@ -502,9 +506,26 @@ async function wxFill(el){
   if(!w){if(full&&d===null)el.textContent='Meteorologia indisponível sem ligação';if(full&&d&&!w)el.textContent='Meteorologia: local não encontrado';return}
   const [ic,lb]=WX_CODE(w.c),r=x=>Math.round(x);
   el.textContent=full?`${lb} · mín ${r(w.mn)}° · máx ${r(w.mx)}° · chuva ${w.p??0}% · vento ${r(w.w)} km/h`:`${ic} ${r(w.mn)}–${r(w.mx)}°`;
-  if(el.dataset.bg){const it=el.closest('.it,.hero');if(it&&!it.querySelector('.wxi')){it.dataset.wk=wxKind(w.c);const x=document.createElement('div');x.className='wxi';x.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;const i=document.createElement('i');i.textContent=ic;const m=document.createElement('small');m.textContent=`${r(w.mn)}–${r(w.mx)}°`;x.append(i,m);it.appendChild(x)}if(!full){el.textContent='';return}}
+  if(el.dataset.bg){const it=el.closest('.it,.hero');if(it&&!it.querySelector('.wxi')){it.dataset.wk=wxKind(w.c);const x=document.createElement('div');x.className='wxi';x.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;if(it.classList.contains('hero')){x.dataset.wc=city;x.dataset.wd=date;x.setAttribute('role','button');x.setAttribute('aria-label','Pormenores do tempo');x.tabIndex=0}const i=document.createElement('i');i.textContent=ic;const m=document.createElement('small');m.textContent=`${r(w.mn)}–${r(w.mx)}°`;x.append(i,m);it.appendChild(x)}if(!full){el.textContent='';return}}
   if(!full)el.title=`${lb} · chuva ${w.p??0}% · vento ${r(w.w)} km/h`;
 }
+async function wxSheet(city,date){
+  const d=await wxFor(city),w=d&&d[date];if(!w){toast('Sem dados do tempo');return}
+  const [ic,lb]=WX_CODE(w.c),r=x=>x==null?'–':Math.round(x),hm=x=>x?String(x).slice(11,16):'–',dd=day(date);
+  const st=(l,v,sm)=>`<div><b>${l}</b><span>${v}</span>${sm?`<small>${sm}</small>`:''}</div>`;
+  const hrs=(w.hr||[]).filter(h=>h[0]>=6).map(h=>`<div><b>${String(h[0]).padStart(2,'0')}h</b><i>${WX_CODE(h[3])[0]}</i>${r(h[1])}°<br><small>${h[2]??0}%</small></div>`).join('');
+  $('#ovl').innerHTML=`<div class="ov sheetov" data-a="mclose"><div class="sheet msheet wxs" role="dialog" aria-label="Pormenores do tempo">
+    <div class="mhead"><span style="font-size:40px;line-height:1">${ic}</span><div><b>${esc(lb)}</b><span class="k">${esc(city)} · ${dd?dd.getDate()+' '+MESES[dd.getMonth()]:''}</span></div></div>
+    <div class="grid">${st('Temperatura',r(w.mn)+'° / '+r(w.mx)+'°','mínima / máxima')}${st('Sensação',r(w.an)+'° / '+r(w.am)+'°','mínima / máxima')}${st('Chuva',(w.p??0)+'%',w.ps!=null?r(w.ps*10)/10+' mm no dia':'')}${st('Vento',r(w.w)+' km/h',w.g!=null?'rajadas '+r(w.g)+' km/h':'')}${st('Índice UV',w.uv!=null?r(w.uv):'–','máximo do dia')}${st('Sol',hm(w.sr)+' – '+hm(w.ss),'nascer – pôr')}</div>
+    ${hrs?`<p class="sect" style="margin:6px 0 0">Hora a hora</p><div class="hrs">${hrs}</div>`:''}
+    <p class="note" style="margin:6px 0 10px;font-size:12px">Previsão: Open-Meteo.com</p>
+    <div id="mbody"><button type="button" class="mi" data-m="close">Fechar</button></div></div></div>`;
+  const ov=$('#ovl .ov');ov.querySelector('.mi').focus();
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-m=close]'))$('#ovl').innerHTML=''});
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape')$('#ovl').innerHTML=''});
+}
+document.addEventListener('click',e=>{const x=e.target.closest('.hero .wxi');if(x)wxSheet(x.dataset.wc,x.dataset.wd)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.hero .wxi')){e.preventDefault();wxSheet(e.target.dataset.wc,e.target.dataset.wd)}});
 (function(){let t=0;const go=()=>{t=0;document.querySelectorAll('.wx:not([data-ok])').forEach(wxFill)};
   const a=document.getElementById('app');if(!a)return;new MutationObserver(()=>{if(!t)t=setTimeout(go,50)}).observe(a,{childList:true,subtree:true});go()})();
 const crumbs=parts=>`<nav class="crumbs" aria-label="Caminho">${parts.map(([t,h],i)=>i<parts.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span>${esc(t)}</span>`).join('')}</nav>`;
@@ -1925,7 +1946,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.6';
+const APPV='v1.0.0.7';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
