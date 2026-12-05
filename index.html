@@ -621,7 +621,20 @@ async function loadBands(){let qb=sb.from('bands').select('*');if(S.filter&&S.fi
 const agName=id=>(S.agencies.find(a=>a.id===id)||{}).name||'';
 const canEditAg=id=>{const a=S.agencies.find(x=>x.id===id);return !!a&&!!a._mem&&['admin','editor'].includes(a._mem.role)};
 const editableAgs=()=>S.agencies.filter(a=>canEditAg(a.id)).filter(a=>S.filter==='all'||a.id===S.filter);
-const MC={};
+const MC={};let MG=0;
+async function warmBand(b){
+  if(MC['t:'+b])return;const g=MG;
+  try{const [tours,rs]=await Promise.all([qc('tours:'+b,()=>sb.from('tours').select('*').eq('band_id',b)),qc('tsum:'+b,()=>sb.rpc('band_tour_summary',{p_band:b})).catch(()=>null)]);
+    if(g!==MG||MC['t:'+b])return;const tsum={};(rs||[]).forEach(x=>tsum[x.tour_id]=x);MC['t:'+b]={tours:tours.map(withId),tsum}}catch(_){}}
+async function warmShows(t){
+  if(MC['s:'+t])return;const g=MG;
+  try{const r=await qc('shows:'+t,()=>sb.rpc('tour_shows',{p_tour:t}));if(g!==MG||MC['s:'+t])return;MC['s:'+t]=r.map(x=>({...(x.data||{}),_id:x.id,_sections:x.sections}))}catch(_){}}
+async function warmAll(){
+  if(!S.me||S.offAt||!navigator.onLine||(navigator.connection&&navigator.connection.saveData))return;
+  const g=MG;
+  for(const b of (S.bands||[]).slice(0,6)){if(g!==MG||!S.me)return;await warmBand(b._id)}
+  const ts=[...new Set((S.next||[]).slice(0,3).map(x=>x.t&&x.t._id).filter(Boolean))];
+  for(const t of ts){if(g!==MG||!S.me)return;await warmShows(t)}}
 function subTours(b){
   if(S.tB===b)return;S.tB=b;const c=MC['t:'+b];S.tours=c?c.tours:[];S.toursOk=!!c;S.tsum=c?c.tsum:{};
   const pS=qc('tsum:'+b,()=>sb.rpc('band_tour_summary',{p_band:b})).catch(()=>null);
@@ -638,7 +651,7 @@ function subShows(b,t){
     S.shows=v;S.showsOk=true;MC['s:'+t]=v;if(!same)refresh()
   }).catch(()=>{S.showsOk=true;refresh();toast(offErr('Erro ao ler datas'))});
 }
-function invalidate(){for(const k in MC)delete MC[k];S.tB=null;S.sKey=null;S.nextAt=0;S.bandX=null;S.xP=null}
+function invalidate(){MG++;for(const k in MC)delete MC[k];S.tB=null;S.sKey=null;S.nextAt=0;S.bandX=null;S.xP=null}
 /* Extras do artista: formações (todos), pessoas / entidades / estado dos convites (gestores) */
 S.forms=[];S.people=[];S.fm=[];S.bils=[];S.pst={};S.bandX=null;S.xOk=false;S.xP=null;
 const formOf=id=>S.forms.find(f=>f.id===id);
@@ -1964,15 +1977,16 @@ function vNoAgency(){
   <div class="acts" style="justify-content:center"><button class="sm pri" data-x="reload">Atualizar</button>${canCreateAg()?'<button class="sm" data-x="newag">Criar agência</button>':canAskAg()?'<button class="sm" data-x="newag">Sou uma agência — pedir agência</button>':''}${!S.tst&&!S.isPA?'<button class="sm" data-x="newtest">Experimentar com conta de teste</button>':''}</div></div>`;
 }
 async function loadAgencies(){
-  try{await sb.rpc('claim_invites')}catch(_){}
+  const claim=Promise.resolve(sb.rpc('claim_invites')).then(r=>(r&&r.data)||0).catch(()=>0);
   try{localStorage.setItem(OC_USER,JSON.stringify({id:S.me.id,email:S.me.email}))}catch(_){}
-  const [ags,mems]=await Promise.all([qc('ags',()=>sb.from('agencies').select('*').order('name')),qc('mems',()=>sb.from('members').select('*').eq('user_id',S.me.id))]);
+  const getAg=()=>Promise.all([qc('ags',()=>sb.from('agencies').select('*').order('name')),qc('mems',()=>sb.from('members').select('*').eq('user_id',S.me.id))]);
+  let [ags,mems]=await getAg();
+  if(await claim>0)[ags,mems]=await getAg();
   S.agencies=ags.map(a=>({...a,_mem:mems.find(m=>m.agency_id===a.id)}));
   S.isPA=false;S.areq=null;S.paN=0;S.tst=null;S.nt=S.nt||[];
-  try{S.isPA=!!await q(sb.rpc('is_platform_admin'))}catch(_){}
-  try{const r=await q(sb.from('agency_requests').select('id,name,status,created_at').order('created_at',{ascending:false}).limit(1));S.areq=r[0]||null}catch(_){}
-  try{const r=await q(sb.from('test_accounts').select('agency_id,status,created_at,expires_at,last_reset_at').limit(1));S.tst=r[0]||null}catch(_){}
-  if(S.isPA)try{const o=await q(sb.rpc('platform_overview'));S.paN=(o.requests||[]).length}catch(_){}
+  const pa=q(sb.rpc('is_platform_admin')).then(async v=>{S.isPA=!!v;if(S.isPA)try{const o=await q(sb.rpc('platform_overview'));S.paN=(o.requests||[]).length}catch(_){}}).catch(()=>{});
+  const ar=q(sb.from('agency_requests').select('id,name,status,created_at').order('created_at',{ascending:false}).limit(1)).then(r=>{S.areq=r[0]||null}).catch(()=>{});
+  const ts=q(sb.from('test_accounts').select('agency_id,status,created_at,expires_at,last_reset_at').limit(1)).then(r=>{S.tst=r[0]||null}).catch(()=>{});
   let f=null,c=null;try{f=localStorage.getItem('rc-filter');c=localStorage.getItem('rc-agency')}catch(e){}
   if(f!=='all'&&!S.agencies.some(a=>a.id===f))f=S.agencies.length>1?'all':(S.agencies[0]||{}).id||null;
   if(S.agencies.length<=1&&S.agencies[0])f=S.agencies[0].id;
@@ -1980,8 +1994,10 @@ async function loadAgencies(){
   const ctx=f&&f!=='all'?f:(S.agencies.find(a=>a.id===c)||S.agencies[0]||{}).id||null;
   applyCtx(ctx);
   invalidate();S.bands=[];S.bandsOk=false;S.next=null;
-  if(S.ag){await loadBands().catch(()=>{S.bandsOk=true;toast('Erro ao ler bandas')})}
+  const bp=S.ag?loadBands().catch(()=>{S.bandsOk=true;toast('Erro ao ler bandas')}):Promise.resolve();
+  await Promise.all([pa,ar,ts,bp]);
   route();
+  setTimeout(warmAll,900);
 }
 // Contexto = agência cujas permissões se aplicam (a da banda aberta). Não muda de página.
 function applyCtx(id){
@@ -2066,7 +2082,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.1.0.0';
+const APPV='v1.1.0.1';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
