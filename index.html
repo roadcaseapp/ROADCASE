@@ -2082,20 +2082,20 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.1.0.1';
+const APPV='v1.1.0.2';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
     ${FAQ.map(f=>`<details class="hlp"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}
     <a class="mi" style="text-decoration:none;display:block" href="mailto:roadcaseapp@gmail.com?subject=${encodeURIComponent('Dúvida sobre a Roadcase')}">Falar com a Roadcase por email</a>
-    <button type="button" class="mi" data-nh="back">Voltar às mensagens</button>
+    <button type="button" class="mi" data-nh="back">Voltar à conta</button>
     <button type="button" class="mi" data-nh="close">Fechar</button>
     <p class="note" style="margin:8px 14px 0;text-align:center">Roadcase ${APPV}</p></div></div>`;
   const ov=$('#ovl .ov');
   ov.addEventListener('click',e=>{
     if(e.target===ov){closeMenu();return}
     const b=e.target.closest('[data-nh]');if(!b)return;
-    if(b.dataset.nh==='back')inboxSheet();else closeMenu();
+    if(b.dataset.nh==='back')acctMenu();else closeMenu();
   });
 }
 function inboxSheet(){
@@ -2104,14 +2104,12 @@ function inboxSheet(){
     <div class="mhead"><div><b>Mensagens</b><span class="k">${un?un+(un===1?' por ler':' por ler'):'Tudo lido'}</span></div></div>
     ${l.length?`<div class="nt">${l.map(x=>`<button type="button" class="nt-i${x.read_at?'':' un'}" data-nt="${esc(x.id)}" data-u="${esc(x.url||'')}"><span class="nt-d" aria-hidden="true"></span><span class="nt-t"><b>${esc(x.title)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<small>${NT_AGO(x.created_at)}</small></span></button>`).join('')}</div>`:'<p class="nt-e">Ainda não tens mensagens. Quando uma agência atualizar datas, tours ou ficheiros, aparece aqui.</p>'}
     ${un?'<button type="button" class="mi" data-nt="all">Marcar tudo como lido</button>':''}
-    <button type="button" class="mi" data-nt="help">Ajuda</button>
     <button type="button" class="mi" data-nt="close">Fechar</button></div></div>`;
   const ov=$('#ovl .ov');
   ov.addEventListener('click',async e=>{
     if(e.target===ov){closeMenu();return}
     const b=e.target.closest('[data-nt]');if(!b)return;const k=b.dataset.nt;
     if(k==='close'){closeMenu();return}
-    if(k==='help'){helpSheet();return}
     try{
       if(k==='all'){await q(sb.rpc('inbox_mark_read',{p_ids:null}));S.nt.forEach(x=>x.read_at=x.read_at||new Date().toISOString());updBell();inboxSheet();return}
       const it=S.nt.find(x=>x.id===k);
@@ -2133,6 +2131,7 @@ function acctMenu(){
     ${/iPhone|iPad/i.test(navigator.userAgent)&&!navigator.standalone?'<p class="note" style="margin:6px 14px">No iPhone: Partilhar → "Adicionar ao ecrã principal" para ter o ícone.</p>':''}
     ${canWrite?'<button type="button" class="mi" data-m="dados">Dados</button>':''}
     ${S.isPA?`<button type="button" class="mi" data-m="pa">Acessos e pedidos${S.paN?` (${S.paN})`:''}</button><button type="button" class="mi" data-m="newag">Criar nova agência</button>`:canAskAg()?'<button type="button" class="mi" data-m="newag">Pedir nova agência</button>':''}
+    <button type="button" class="mi" data-m="help">Ajuda</button>
     <button type="button" class="mi" data-m="out">Terminar sessão</button>
     <button type="button" class="mi danger" data-m="delacc">Apagar conta</button>
     <button type="button" class="mi" data-m="close">Fechar</button></div></div>`;
@@ -2148,6 +2147,7 @@ function acctMenu(){
     if(m==='newag'){$('#ovl').innerHTML='';newAgency()}
     if(m==='pa')platformPanel();
     if(m==='dados')dataMenu();
+    if(m==='help'){helpSheet();return}
     if(m==='delacc'){deleteAccountFlow();return}
     if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();ocClear();S.offAt=0;offBar();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
   });
