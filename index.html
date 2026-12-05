@@ -570,7 +570,7 @@ function vBands(){
     return `<li class="it" data-q="${esc(((b.name||'')+' '+(s.event||'')+' '+(s.city||'')+' '+(s.venue||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
   const agf=multiAg?`<div class="agf" role="group" aria-label="Filtrar por agência"><button type="button" data-agf="all" aria-pressed="${all}">Todas</button>${S.agencies.map(a=>`<button type="button" data-agf="${esc(a.id)}" aria-pressed="${S.filter===a.id}">${esc(a.name)}</button>`).join('')}</div>`:'';
   const nB=listAll.filter(b=>b.kind!=='show').length,nS=listAll.length-nB;
-  const chips=`<div class="chips"><button type="button" class="sm" data-go="dia">O meu dia</button><button type="button" class="sm" data-go="cal">Calendário</button>${editableAgs().length?'<button type="button" class="sm" data-a="newBand">+ Nova banda</button><button type="button" class="sm" data-a="newProd">+ Novo espetáculo</button>':''}</div>
+  const chips=`<div class="chips"><button type="button" class="sm" data-go="cal">Calendário</button>${editableAgs().length?'<button type="button" class="sm" data-a="newBand">+ Nova banda</button><button type="button" class="sm" data-a="newProd">+ Novo espetáculo</button>':''}</div>
   <div class="seg hf" role="group" aria-label="Filtrar o que vês">${[['all','Tudo'],['dates','Datas',nxAll.length||null],['bands','Artistas',nB||null],['shows','Espetáculos',nS||null]].map(([k,l,n])=>`<button type="button" data-hf="${k}" aria-pressed="${hf===k}" aria-selected="${hf===k}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>`;
   return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+(hf==='dates'?(nx.length?'':'<p class="note">Sem datas marcadas.</p>'):`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>${hf==='shows'?'Espetáculos':hf==='bands'?'Artistas':'Início'}</h1><span class="note">${list.length} ${hf==='shows'?(list.length===1?'espetáculo':'espetáculos'):list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista para mais opções':''}</span></div>
   <ul class="cases">${list.map(b=>`<li class="case${b.kind==='show'?' isshow':''}" data-q="${esc(((b.name||'')+' '+(b.lineup||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="b-${esc(b._id)}" tabindex="0" role="link"><span class="seam"></span><span class="lat"></span>${b.kind==='show'?'<span class="kt">Espetáculo</span>':''}<h3>${esc(b.name)}</h3><p>${esc(b.lineup||'')}${all&&multiAg?`<span class="agl">${esc(agName(b.agency_id))}</span>`:''}</p></li>`).join('')}
@@ -1833,7 +1833,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v38';
+const APPV='v39';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
