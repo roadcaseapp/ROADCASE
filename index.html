@@ -276,6 +276,7 @@ textarea.grow{min-height:44px;resize:none;overflow:hidden;overflow-wrap:anywhere
 .pendbox{background:color-mix(in srgb,#e8a317 22%,var(--panel));border-left:4px solid #e8a317;padding:10px 12px;border-radius:6px;margin:4px 0 8px}
 .case{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .5s ease-out}
 .case.hold{transform:scale(.96)}.it.hold{transform:scale(.98)}
+.it,.case,.msheet,.mhead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sheetov{align-items:flex-end;padding:0}
 .msheet{border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:min(520px,100%);max-height:calc(100vh - 16px - env(safe-area-inset-top,0px));max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:601px){.sheetov{align-items:center}.msheet{border-radius:12px}}
@@ -1397,7 +1398,7 @@ const LPSEL='.case[data-go],.it[data-go]';
 const lpInfo=c=>{const g=c&&c.dataset.go||'';const m=/^([bts])-([^-].*?)(?:--(.+?))?(?:--(.+))?$/.exec(g);if(!m)return null;
   const k=m[1],bid=k==='b'?m[2]:m[2],tid=k==='b'?null:m[3],sid=k==='s'?m[4]:null;const b=bandOf(bid);if(!b||!canEditAg(b.agency_id))return null;
   return{k,b:bid,t:tid,s:sid,name:(c.querySelector('h3')||c.querySelector('.k b')||{}).textContent||''}};
-const lpOpen=c=>{const i=lpInfo(c);if(!i)return;if(i.k==='b')bandMenu(i.b);else itemMenu(i)};
+const lpOpen=c=>{const i=lpInfo(c);if(!i)return;try{getSelection().removeAllRanges()}catch(_){}if(i.k==='b')bandMenu(i.b);else itemMenu(i)};
 $('#app').addEventListener('pointerdown',e=>{const c=e.target.closest(LPSEL);if(!c||e.button>0||!lpInfo(c))return;
   LP.fired=false;LP.x=e.clientX;LP.y=e.clientY;LP.el=c;c.classList.add('hold');
   LP.t=setTimeout(()=>{LP.fired=true;lpClear();try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}lpOpen(c)},550)});
@@ -1924,7 +1925,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.0.0.5';
+const APPV='v1.0.0.6';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
