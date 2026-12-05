@@ -309,7 +309,7 @@ a.mi{line-height:50px;text-decoration:none;color:inherit;box-sizing:border-box}a
 .rad input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
 .bandpick{display:grid;gap:6px;margin-top:8px}
 #acct,#bell{padding:0;width:42px;display:grid;place-items:center}#acct[hidden],#bell[hidden],#inst[hidden]{display:none}
-#bell{position:relative}.chips{display:flex;gap:8px;margin:2px 0 8px}
+#bell{position:relative}.hf{margin:0 0 10px}.chips{flex-wrap:wrap}.chips{display:flex;gap:8px;margin:2px 0 8px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:6px 0 10px}.cal .wd{font-size:12px;color:var(--mute);text-align:center;padding:2px 0}.cal button{min-height:46px;padding:2px 0;border:0;border-radius:8px;background:transparent;display:grid;grid-template-rows:auto 8px;place-items:center;font-size:15px;font-weight:400;color:var(--ink)}.cal button.o{color:var(--mute);opacity:.55}.cal button.t{box-shadow:inset 0 0 0 1.5px var(--ink)}.cal button.sel{background:var(--ink);color:var(--bg)}.cal button .dots{display:flex;gap:2px;min-height:6px}.cal button .dots i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--red))}.cal button.sel .dots i{box-shadow:0 0 0 1px var(--bg)}
 .calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}.calh h2{font-size:26px;text-transform:capitalize}
 .dia{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:8px 0}.dia h2{font-size:30px}.dia .big{font-size:18px;margin:4px 0 8px}.dia ul{list-style:none;margin:8px 0;padding:0}.dia li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.dia li b{min-width:54px}#app [hidden]{display:none!important}.qbox{margin:4px 0 6px;min-height:44px;border-radius:22px;padding:8px 16px;background:var(--panel)}#bellN{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/17px system-ui,sans-serif;font-style:normal;text-align:center;pointer-events:none}#bellN[hidden]{display:none}
@@ -561,16 +561,20 @@ function vBands(){
   const multiAg=S.agencies.length>1,all=S.filter==='all';
   if(editableAgs().length)setCtx('+ Adicionar',addChooser);else setCtx(null);
   if(!S.bandsOk)return loading('A carregar bandas…');
-  const list=[...S.bands].sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt'));
+  const listAll=[...S.bands].sort((a,b)=>(a.name||'').localeCompare(b.name||'','pt'));
   if(!S.nextBusy&&Date.now()-S.nextAt>60000)loadNext();
-  const nx=S.next||[];
+  let hf=S.hf||(()=>{try{return localStorage.getItem('rc-hf')}catch(_){return null}})()||'all';if(!['all','dates','bands','shows'].includes(hf))hf='all';
+  const nxAll=S.next||[];const nx=hf==='dates'?nxAll:(hf==='all'?nxAll.slice(0,editableAgs().length?3:5):[]);
+  const list=listAll.filter(b=>hf==='bands'?b.kind!=='show':hf==='shows'?b.kind==='show':hf==='dates'?false:true);
   const nextHtml=nx.length?`<p class="sect">${canWrite?'Próximas datas':'As próximas datas'}</p><ul class="list nextl">${nx.map(({b,t,s})=>{const d=day(s.date),n=daysTo(s.date);
     return `<li class="it" data-q="${esc(((b.name||'')+' '+(s.event||'')+' '+(s.city||'')+' '+(s.venue||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="s-${esc(b._id)}--${esc(t._id)}--${esc(s._id)}" tabindex="0" role="link"><div class="d"><b>${d?d.getDate():'–'}</b><span>${d?MESES[d.getMonth()]:''}</span></div><div><span class="k bn">${esc(b.name)}</span><h3>${esc(s.event||'Sem nome')}</h3><p>${esc(s.city||'')}${s.showTime?(curKind==='show'||(b&&b.kind==='show')?' · início ':' · palco ')+esc(s.showTime):''}</p></div><span class="pill${n<=1?' hot':''}">${n===0?'Hoje':n===1?'Amanhã':'daqui a '+n+' dias'}</span></li>`}).join('')}</ul>`:'';
   const agf=multiAg?`<div class="agf" role="group" aria-label="Filtrar por agência"><button type="button" data-agf="all" aria-pressed="${all}">Todas</button>${S.agencies.map(a=>`<button type="button" data-agf="${esc(a.id)}" aria-pressed="${S.filter===a.id}">${esc(a.name)}</button>`).join('')}</div>`:'';
-  const chips=`<div class="chips"><button type="button" class="sm" data-go="dia">O meu dia</button><button type="button" class="sm" data-go="cal">Calendário</button></div>`;
-  return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>Início</h1><span class="note">${list.length} ${list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista para mais opções':''}</span></div>
+  const nB=listAll.filter(b=>b.kind!=='show').length,nS=listAll.length-nB;
+  const chips=`<div class="chips"><button type="button" class="sm" data-go="dia">O meu dia</button><button type="button" class="sm" data-go="cal">Calendário</button>${editableAgs().length?'<button type="button" class="sm" data-a="newBand">+ Nova banda</button><button type="button" class="sm" data-a="newProd">+ Novo espetáculo</button>':''}</div>
+  <div class="seg hf" role="group" aria-label="Filtrar o que vês">${[['all','Tudo'],['dates','Datas',nxAll.length||null],['bands','Artistas',nB||null],['shows','Espetáculos',nS||null]].map(([k,l,n])=>`<button type="button" data-hf="${k}" aria-pressed="${hf===k}" aria-selected="${hf===k}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>`;
+  return agf+chips+(list.length+nx.length>=3?qBox('Pesquisar artista, data ou cidade'):'')+nextHtml+(hf==='dates'?(nx.length?'':'<p class="note">Sem datas marcadas.</p>'):`<div class="head"${nx.length?' style="margin-top:22px"':''}><h1>${hf==='shows'?'Espetáculos':hf==='bands'?'Artistas':'Início'}</h1><span class="note">${list.length} ${hf==='shows'?(list.length===1?'espetáculo':'espetáculos'):list.length===1?'artista':'artistas'}${all&&multiAg?' · de todas as agências':(!all&&multiAg?' · '+esc(agName(S.filter)):'')}${editableAgs().length&&list.length?' · mantém pressionado um artista para mais opções':''}</span></div>
   <ul class="cases">${list.map(b=>`<li class="case${b.kind==='show'?' isshow':''}" data-q="${esc(((b.name||'')+' '+(b.lineup||'')).toLowerCase())}" style="--c:${col(b.color)}" data-go="b-${esc(b._id)}" tabindex="0" role="link"><span class="seam"></span><span class="lat"></span>${b.kind==='show'?'<span class="kt">Espetáculo</span>':''}<h3>${esc(b.name)}</h3><p>${esc(b.lineup||'')}${all&&multiAg?`<span class="agl">${esc(agName(b.agency_id))}</span>`:''}</p></li>`).join('')}
-  ${editableAgs().length?'<li class="case add" data-a="newBand" tabindex="0" role="button"><b>+ Nova banda</b><p class="note">Artistas e bandas em tour</p></li><li class="case add" data-a="newProd" tabindex="0" role="button"><b>+ Novo espetáculo</b><p class="note">Teatro, dança, companhias em digressão</p></li>':''}</ul>`;
+  </ul>${list.length?'':`<p class="note">${hf==='shows'?'Ainda não há espetáculos.':'Ainda não há artistas.'}</p>`}`);
 }
 const qBox=ph=>`<input id="q" type="search" class="qbox" placeholder="${esc(ph)}" value="${esc(S.q||'')}" aria-label="Pesquisar" autocomplete="off"><p class="note" id="qn" hidden>Sem resultados.</p>`;
 function applyQ(){
@@ -582,6 +586,7 @@ function applyQ(){
   const qn=$('#qn');if(qn)qn.hidden=!(q&&!n);
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='q')applyQ()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hf]');if(!b)return;S.hf=b.dataset.hf;try{localStorage.setItem('rc-hf',S.hf)}catch(_){}refresh()});
 const dm=x=>{const d=day(x);return d?d.getDate()+' '+MESES[d.getMonth()]:''};
 function tourCard(t){
   const m=(S.tsum||{})[t._id],f=m&&m.first_date?day(m.first_date):null;
@@ -823,7 +828,7 @@ $('#side').addEventListener('click',e=>{const el=e.target.closest('[data-go]');i
 window.addEventListener('resize',()=>{const h=document.querySelector('header.bar');if(h)document.documentElement.style.setProperty('--barh',h.offsetHeight+'px')});
 function route(){
   path=parse();cur=null;const app=$('#app');
-  if(!S.me){setCtx(null);app.innerHTML=vLogin();renderSide();return}
+  if(!S.me){setCtx(null);$('#acct').hidden=true;$('#bell').hidden=true;$('#bellN').hidden=true;S.nt=[];const tb=$('#tstb');if(tb)tb.hidden=true;app.innerHTML=vLogin();renderSide();return}
   if(!S.ag){setCtx(null);app.innerHTML=vNoAgency();renderSide();return}
   if(path.b){const bb=bandOf(path.b);if(bb&&bb.agency_id!==S.ag)applyCtx(bb.agency_id)}
   curKind=(path.b&&bandOf(path.b)||{}).kind||'band';updBadge();
@@ -1158,7 +1163,7 @@ function act(el){
 async function loadNext(){
   if(!S.ag||S.nextBusy)return;S.nextBusy=true;
   try{const r0=await qc('next',()=>sb.rpc('upcoming_shows',{p_limit:20}));prefetchOffline(r0);const r=r0.filter(x=>S.filter==='all'||x.agency_id===S.filter);
-    S.next=r.slice(0,editableAgs().length?3:5).map(x=>({b:{_id:x.band_id,kind:x.band_kind,name:x.band_name+(S.filter==='all'&&S.agencies.length>1?' · '+agName(x.agency_id):''),color:x.band_color},t:{_id:x.tour_id,name:x.tour_name},s:{...(x.data||{}),_id:x.id}}));S.nextAt=Date.now();
+    S.next=r.slice(0,20).map(x=>({b:{_id:x.band_id,kind:x.band_kind,name:x.band_name+(S.filter==='all'&&S.agencies.length>1?' · '+agName(x.agency_id):''),color:x.band_color},t:{_id:x.tour_id,name:x.tour_name},s:{...(x.data||{}),_id:x.id}}));S.nextAt=Date.now();
     if(!canWrite&&!autoOpened&&!location.hash&&S.next[0]){autoOpened=true;const {b,t,s}=S.next[0];location.hash=`s-${b._id}--${t._id}--${s._id}`;return}
     autoOpened=true;if(path.v==='bands')refresh();
   }catch(e){S.nextAt=Date.now()}finally{S.nextBusy=false}
@@ -1811,7 +1816,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v34';
+const APPV='v35';
 function helpSheet(){
   $('#ovl').innerHTML=`<div class="ov sheetov"><div class="sheet msheet" role="dialog" aria-label="Ajuda">
     <div class="mhead"><div><b>Ajuda</b><span class="k">Perguntas frequentes</span></div></div>
