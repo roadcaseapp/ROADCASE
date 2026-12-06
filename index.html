@@ -971,7 +971,7 @@ function renderSide(){
     `<button type="button" class="sl" data-go="equipa" ${path.v==='team'?'aria-current="true"':''}><span>Equipa e convites</span></button>`;
 }
 wideMq.addEventListener&&wideMq.addEventListener('change',()=>renderSide());
-$('#side').addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(el){location.hash=el.dataset.go;window.scrollTo(0,0)}});
+$('#side').addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(el){nav(el.dataset.go);window.scrollTo(0,0)}});
 window.addEventListener('resize',()=>{const h=document.querySelector('header.bar');if(h)document.documentElement.style.setProperty('--barh',h.offsetHeight+'px')});
 function route(){
   path=parse();cur=null;const app=$('#app');
@@ -1053,8 +1053,8 @@ async function editBand(b,kind){
       if(brows.length)await q(sb.from('billing_entities').upsert(brows,{onConflict:'id'}));
       const bk=new Set(brows.map(x=>x.id));if(b)for(const o of S.bils)if(!bk.has(o.id))await q(sb.from('billing_entities').delete().eq('id',o.id));
       return{data:nb};
-    },r=>{location.hash='b-'+(r?r.id:'');if(hint)toast('Pessoas novas: escolhe em que formações estão')})},
-  b?()=>{if(S.tB===b._id&&S.tours.length){toast('Apaga primeiro as '+K('tours').toLowerCase()+' deste artista');return}write(()=>sb.from('bands').delete().eq('id',b._id),()=>{location.hash=''})}:null);
+    },r=>{nav('b-'+(r?r.id:''));if(hint)toast('Pessoas novas: escolhe em que formações estão')})},
+  b?()=>{if(S.tB===b._id&&S.tours.length){toast('Apaga primeiro as '+K('tours').toLowerCase()+' deste artista');return}write(()=>sb.from('bands').delete().eq('id',b._id),()=>{nav('')})}:null);
 }
 async function editTour(bid,t){
   try{await ensureBandX(bid)}catch(e){toast('Não foi possível ler as formações');return}
@@ -1068,8 +1068,8 @@ async function editTour(bid,t){
     f.querySelectorAll('.ng').forEach(g=>{const n=g.querySelector('.ngn').value.trim()||'Outros';g.querySelectorAll('[data-f=g]').forEach(i=>i.value=n)});
     const needs=Object.fromEntries(S.forms.map(fo=>[fo.id,rowsOf(f,'needs_'+fo.id).map(x=>({k:x.k||slug(x.l).slice(0,40),l:x.l,g:x.g||'Outros'}))]).filter(([id,l])=>!t||l.length||Array.isArray(t.needs&&t.needs[id])));
     const row={band_id:bid,agency_id:S.ag,name:o.name,year:o.year,notes:o.notes};if(S.forms.length)row.needs=needs;
-    write(()=>t?sb.from('tours').update(row).eq('id',t._id).select().single():sb.from('tours').insert(row).select().single(),r=>{location.hash=`t-${bid}--${r?r.id:''}`})},
-  t?()=>{if(S.shows.length){toast('Apaga primeiro as datas desta '+K('tour').toLowerCase());return}write(()=>sb.from('tours').delete().eq('id',t._id),()=>{location.hash='b-'+bid})}:null);
+    write(()=>t?sb.from('tours').update(row).eq('id',t._id).select().single():sb.from('tours').insert(row).select().single(),r=>{nav(`t-${bid}--${r?r.id:''}`)})},
+  t?()=>{if(S.shows.length){toast('Apaga primeiro as datas desta '+K('tour').toLowerCase());return}write(()=>sb.from('tours').delete().eq('id',t._id),()=>{nav('b-'+bid)})}:null);
 }
 function dupTour(bid,t){
   if(!t)return;const n=S.shows.length;
@@ -1085,7 +1085,7 @@ function dupTour(bid,t){
           return{tour_id:nt.id,band_id:bid,agency_id:S.ag,formation_id:fid,billing_entity_id:bil,date,data:d}});
         await q(sb.from('shows').insert(rows));
       }
-      return{data:nt}},r=>{toast('Tour duplicada');location.hash=`t-${bid}--${r?r.id:''}`})});
+      return{data:nt}},r=>{toast('Tour duplicada');nav(`t-${bid}--${r?r.id:''}`)})});
 }
 /* ---------- Formações ---------- */
 async function editForm(fm){
@@ -1275,12 +1275,12 @@ async function editShow(s,isNew){
     const dels=ED.del.slice();delete o.updatedAt;
     const row={tour_id:tid,band_id:bid,agency_id:S.ag,formation_id:f.elements.formation.value,billing_entity_id:billId||null,data:o};
     write(()=>isNew?sb.from('shows').insert(row).select('id').single():sb.from('shows').update(row).eq('id',s._id).select('id').single(),
-      r=>{if(dels.length)sb.storage.from('files').remove(dels).catch(()=>{});const sid=r?r.id:s._id;location.hash=`s-${bid}--${tid}--${sid}`;toast('Guardado');
+      r=>{if(dels.length)sb.storage.from('files').remove(dels).catch(()=>{});const sid=r?r.id:s._id;nav(`s-${bid}--${tid}--${sid}`);toast('Guardado');
         const nw={...o,formation_id:row.formation_id};
         if(isNew)offerNotify(nfShowMsgs(bid,tid,sid,nw,[],true));
         else{const labels=showDiff(old0,o);if(old0&&old0.formation_id!==row.formation_id)labels.push('formação');if(labels.length)offerNotify(nfShowMsgs(bid,tid,sid,nw,labels,false,old0&&old0.formation_id))}});
   },
-  isNew?null:()=>write(()=>sb.from('shows').delete().eq('id',s._id),()=>{const ps=docPaths(s.docs);if(ps.length)sb.storage.from('files').remove(ps).catch(()=>{});location.hash=`t-${bid}--${tid}`;toast('Data apagada');if(s.formation_id){const bn=(bandOf(bid)||{}).name||'Roadcase';offerNotify([{formation_id:s.formation_id,title:bn,body:`${nfWhen(s)} — data removida`,url:`#t-${bid}--${tid}`,tag:'show-'+s._id+'-del'}])}}),
+  isNew?null:()=>write(()=>sb.from('shows').delete().eq('id',s._id),()=>{const ps=docPaths(s.docs);if(ps.length)sb.storage.from('files').remove(ps).catch(()=>{});nav(`t-${bid}--${tid}`);toast('Data apagada');if(s.formation_id){const bn=(bandOf(bid)||{}).name||'Roadcase';offerNotify([{formation_id:s.formation_id,title:bn,body:`${nfWhen(s)} — data removida`,url:`#t-${bid}--${tid}`,tag:'show-'+s._id+'-del'}])}}),
   (t,f)=>{
     if(t.dataset.step!=null){goStep(f,+t.dataset.step);return true}
     if(t.dataset.nav){goStep(f,(+f.dataset.step||0)+(+t.dataset.nav));return true}
@@ -1320,10 +1320,10 @@ window.addEventListener('hashchange',e=>{
 document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#app [data-go]');if(!c||!S.me)return;
   const m=/^([bt])-([^-].*?)(?:--(.+))?$/.exec(c.dataset.go||'');if(!m)return;
   try{subBandX(m[2]);if(m[1]==='b')subTours(m[2]);else if(m[3]){subTours(m[2]);subShows(m[2],m[3])}}catch(_){}},{passive:true});
-$('#home').addEventListener('click',()=>{location.hash=''});
-$('#home').addEventListener('keydown',e=>{if(e.key==='Enter')location.hash=''});
+$('#home').addEventListener('click',()=>{nav('')});
+$('#home').addEventListener('keydown',e=>{if(e.key==='Enter')nav('')});
 function act(el){
-  if(el.dataset.go!=null){location.hash=el.dataset.go;return true}
+  if(el.dataset.go!=null){nav(el.dataset.go);return true}
   const a=el.dataset.a;if(!a)return false;
   if(a==='newBand')editBand(null,'band');
   if(a==='newProd')editBand(null,'show');
@@ -1349,7 +1349,7 @@ async function loadNext(){
   if(!S.ag||S.nextBusy)return;S.nextBusy=true;
   try{const r0=await qc('next',()=>sb.rpc('upcoming_shows',{p_limit:20}));prefetchOffline(r0);const r=r0.filter(x=>S.filter==='all'||x.agency_id===S.filter);
     S.next=r.slice(0,20).map(x=>({b:{_id:x.band_id,kind:x.band_kind,name:x.band_name+(S.filter==='all'&&S.agencies.length>1?' · '+agName(x.agency_id):''),color:x.band_color},t:{_id:x.tour_id,name:x.tour_name},s:{...(x.data||{}),_id:x.id}}));S.nextAt=Date.now();
-    if(!canWrite&&!autoOpened&&!location.hash&&S.next[0]){autoOpened=true;const {b,t,s}=S.next[0];location.hash=`s-${b._id}--${t._id}--${s._id}`;return}
+    if(!canWrite&&!autoOpened&&!location.hash&&S.next[0]){autoOpened=true;const {b,t,s}=S.next[0];nav(`s-${b._id}--${t._id}--${s._id}`);return}
     autoOpened=true;if(path.v==='bands')refresh();
   }catch(e){S.nextAt=Date.now()}finally{S.nextBusy=false}
 }
@@ -1420,7 +1420,7 @@ async function deleteAccountFlow(){
     if(t.dataset.d==='go'){t.disabled=true;t.textContent='A apagar…';
       try{for(const a of gone){const top=await sb.storage.from('files').list(a.id,{limit:1000});for(const f of (top.data||[])){if(f.id){await sb.storage.from('files').remove([a.id+'/'+f.name]).catch(()=>{});continue}const sub=await sb.storage.from('files').list(a.id+'/'+f.name,{limit:1000});if(sub.data&&sub.data.length)await sb.storage.from('files').remove(sub.data.map(x=>a.id+'/'+f.name+'/'+x.name)).catch(()=>{})}}
         await q(sb.rpc('delete_my_account'));await sb.auth.signOut().catch(()=>{});ocClear();S.offAt=0;offBar();
-        authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#bell').hidden=true;S.nt=[];$('#role').hidden=true;$('#ro').hidden=true;$('#ovl').innerHTML='';location.hash='';route();toast('Conta apagada')}
+        authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#bell').hidden=true;S.nt=[];$('#role').hidden=true;$('#ro').hidden=true;$('#ovl').innerHTML='';nav('');route();toast('Conta apagada')}
       catch(err){body.innerHTML=`<p class="warn">${esc((err&&err.message)||'Erro ao apagar a conta')}</p><button type="button" class="mi" data-d="close">Fechar</button>`}}});
 }
 
@@ -1435,13 +1435,20 @@ function parentHash(){const p=parse();if(p.v==='show')return S.fromHome?'':`t-${
     if(sw.lock==='y'){sw=null;reset();return}if(sw.lock!=='x')return;
     sw.dx=Math.max(0,dx);const k=Math.min(1,sw.dx/90);swb.classList.add('drag');swb.classList.toggle('go',k>=1);
     swb.style.transform=`translate(${-50+k*66}px,-50%) scale(${.7+k*.3})`;swb.style.opacity=String(.3+k*.7);if(e.cancelable)e.preventDefault()},{passive:false});
-  document.addEventListener('touchend',()=>{if(!sw)return;const go=sw.lock==='x'&&sw.dx>=90;sw=null;reset();if(go){const h=parentHash();if(h!==null){location.hash=h;window.scrollTo(0,0)}}});
+  document.addEventListener('touchend',()=>{if(!sw)return;const go=sw.lock==='x'&&sw.dx>=90;sw=null;reset();if(go){const h=parentHash();if(h!==null){nav(h);window.scrollTo(0,0)}}});
   document.addEventListener('touchcancel',()=>{sw=null;reset()});
 }
 /* Na página de início, o gesto/botão de voltar não sai da app */
+const IOSN=window.__IOS===true||/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* No iPhone/iPad não criamos histórico: o gesto nativo de voltar não tem para onde ir (evita a animação e saídas da app) */
+function nav(h){h=h==null?'':String(h);if(!IOSN){location.hash=h;return}
+  if(location.hash.replace(/^#/,'')===h)return;
+  const oldURL=location.href;history.replaceState({rc:1,i:0},'',location.pathname+location.search+(h?'#'+h:''));
+  window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}))}
+document.addEventListener('click',e=>{if(!IOSN||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey)return;const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;const h=a.getAttribute('href').slice(1);if(h==='logo')return;e.preventDefault();nav(h)},true);
 {const u=()=>location.pathname+location.search;
   S.hi=0;history.replaceState({rc:1,i:0},'',location.href);
-  if(!location.hash){history.pushState({rc:1,i:1},'',u());S.hi=1}
+  if(!location.hash&&!IOSN){history.pushState({rc:1,i:1},'',u());S.hi=1}
   window.addEventListener('popstate',e=>{const i=e.state&&e.state.i;S.pop=typeof i==='number'&&i<S.hi;S.hi=typeof i==='number'?i:S.hi+1;
     if(S.pop&&!location.hash&&S.me){history.pushState({rc:1,i:S.hi+1},'',u());S.hi++}})}
 /* Com uma janela aberta, o scroll é só da janela (nunca da página por baixo) */
@@ -1565,7 +1572,7 @@ function editItem(i){
   const b=bandOf(i.b);if(!b)return;applyCtx(b.agency_id);curKind=b.kind||'band';
   if(i.k==='b'){editBand(b);return}
   const isS=i.k==='s',hash=isS?`s-${i.b}--${i.t}--${i.s}`:`t-${i.b}--${i.t}`;
-  S.autoEdit={k:i.k,id:isS?i.s:i.t,at:Date.now()};if(location.hash==='#'+hash)route();else location.hash=hash}
+  S.autoEdit={k:i.k,id:isS?i.s:i.t,at:Date.now()};if(location.hash==='#'+hash)route();else nav(hash)}
 async function delItem(i){
   const isS=i.k==='s';if(S.offAt||!navigator.onLine)throw{offline:1};
   const rows=await q(isS?sb.from('shows').select('data').eq('id',i.s):sb.from('shows').select('data').eq('tour_id',i.t));
@@ -1584,7 +1591,7 @@ function bandMenu(id,start){
     if(e.target===ov){closeMenu();return}
     const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m;
     if(m==='close')closeMenu();
-    if(m==='open'){closeMenu();location.hash='b-'+id}
+    if(m==='open'){closeMenu();nav('b-'+id)}
     if(m==='edit'){$('#ovl').innerHTML='';editBand(b)}
     if(m==='ask'){const mb=$('#mbody');mb.innerHTML='<p class="note">A contar tours e datas…</p>';
       try{const tc=(await sb.from('tours').select('id',{count:'exact',head:true}).eq('band_id',id)).count||0;const n=(await sb.from('shows').select('id',{count:'exact',head:true}).eq('band_id',id)).count||0;const tours={size:tc};
@@ -1592,7 +1599,7 @@ function bandMenu(id,start){
         <button type="button" class="mi pri" data-m="del">Apagar definitivamente</button><button type="button" class="mi" data-m="close">Cancelar</button>`}
       catch(err){mb.innerHTML='<p class="note">Não foi possível ler os dados.</p><button type="button" class="mi" data-m="close">Fechar</button>'}}
     if(m==='del'){const mb=$('#mbody');mb.innerHTML='<p class="note">A apagar…</p>';
-      try{await deleteBandAll(id);closeMenu();location.hash='';toast(`${b.name} apagado`)}
+      try{await deleteBandAll(id);closeMenu();nav('');toast(`${b.name} apagado`)}
       catch(err){mb.innerHTML=`<p class="note">${err&&err.code==='invalid_argument'?'Não tens permissão para apagar.':'Erro ao apagar. Tenta de novo.'}</p><button type="button" class="mi" data-m="close">Fechar</button>`}}
   });
   ov.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
@@ -1610,7 +1617,7 @@ function itemMenu(i,start){
     if(e.target===ov){closeMenu();return}
     const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m,mb=$('#mbody');
     if(m==='close')closeMenu();
-    if(m==='open'){$('#ovl').innerHTML='';location.hash=hash}
+    if(m==='open'){$('#ovl').innerHTML='';nav(hash)}
     if(m==='edit'){$('#ovl').innerHTML='';editItem(i)}
     if(m==='ask'){let n=0;
       if(!isS){mb.innerHTML='<p class="note">A contar datas…</p>';try{n=(await sb.from('shows').select('id',{count:'exact',head:true}).eq('tour_id',i.t)).count||0}catch(_){mb.innerHTML='<p class="note">Não foi possível ler os dados.</p><button type="button" class="mi" data-m="close">Fechar</button>';return}}
@@ -2090,10 +2097,10 @@ function inboxRead(it){
     const b=e.target.closest('[data-nr]');if(!b)return;const k=b.dataset.nr;
     if(k==='back'){inboxSheet();return}
     if(k==='close'){closeMenu();return}
-    closeMenu();if(okU)location.hash=it.url.slice(1);
+    closeMenu();if(okU)nav(it.url.slice(1));
   });
 }
-const APPV='v1.1.1.2';
+const APPV='v1.1.2.0';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
@@ -2163,7 +2170,7 @@ function acctMenu(){
     const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m;
     if(m==='close')closeMenu();
     if(m==='ag'){$('#ovl').innerHTML='';await setAgency(t.dataset.id)}
-    if(m==='team'){$('#ovl').innerHTML='';applyCtx(t.dataset.id);S.teamOk=false;location.hash='equipa';route()}
+    if(m==='team'){$('#ovl').innerHTML='';applyCtx(t.dataset.id);S.teamOk=false;nav('equipa');route()}
     if(m==='install'){$('#ovl').innerHTML='';doInstall()}
     if(m==='pushon'){$('#ovl').innerHTML='';await enablePush()}
     if(m==='pushoff'){$('#ovl').innerHTML='';await disablePush()}
@@ -2173,7 +2180,7 @@ function acctMenu(){
     if(m==='help'){helpSheet();return}
     if(m==='upd'){closeMenu();appUpdate();return}
     if(m==='delacc'){deleteAccountFlow();return}
-    if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();ocClear();S.offAt=0;offBar();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;location.hash='';route()}
+    if(m==='out'){$('#ovl').innerHTML='';try{const rg=await navigator.serviceWorker.getRegistration();const sp=rg&&await rg.pushManager.getSubscription();if(sp)await sb.rpc('remove_push_subscription',{p_endpoint:sp.endpoint})}catch(_){}await sb.auth.signOut();ocClear();S.offAt=0;offBar();authMode='in';S.me=null;S.ag=null;S.agencies=[];S.cks={};S.ckTpl=null;$('#acct').hidden=true;$('#role').hidden=true;$('#ro').hidden=true;nav('');route()}
   });
 }
 const canCreateAg=()=>!!S.isPA;
@@ -2302,7 +2309,7 @@ function memberForm(m){
     ${me?'<p class="note">Estás a alterar o teu próprio acesso. A agência precisa de pelo menos um admin.</p>':''}`,
   async f=>{const row={name:val(f,'name')||null,...readMember(f)};
     try{await q(sb.from('members').update(row).eq('agency_id',S.ag).eq('user_id',m.user_id));$('#ovl').innerHTML='';
-      if(me){await loadAgencies();location.hash='equipa'}S.teamOk=false;route();toast('Guardado')}
+      if(me){await loadAgencies();nav('equipa')}S.teamOk=false;route();toast('Guardado')}
     catch(e){toast(/admin/i.test(e.message||'')?'A agência precisa de pelo menos um admin':'Erro: '+(e.message||''))}},
   async()=>{try{await q(sb.from('members').delete().eq('agency_id',S.ag).eq('user_id',m.user_id));$('#ovl').innerHTML='';
       if(me){await loadAgencies();return}S.teamOk=false;route();toast('Removido da agência')}
@@ -2314,7 +2321,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b
   if(t==='invite')inviteForm(null);
   if(t==='editi')inviteForm(S.invites.find(i=>i.id===b.dataset.id));
   if(t==='editm')memberForm(S.members.find(m=>m.user_id===b.dataset.id));
-  if(t==='rename'){const ag=S.agencies.find(a=>a.id===S.ag);modal(`<h2>Nome da agência</h2>${inp('name','Nome',ag?.name,'text',1)}`,async f=>{try{await q(sb.from('agencies').update({name:val(f,'name')}).eq('id',S.ag));$('#ovl').innerHTML='';await loadAgencies();location.hash='equipa';route()}catch(err){toast('Erro ao guardar')}})}
+  if(t==='rename'){const ag=S.agencies.find(a=>a.id===S.ag);modal(`<h2>Nome da agência</h2>${inp('name','Nome',ag?.name,'text',1)}`,async f=>{try{await q(sb.from('agencies').update({name:val(f,'name')}).eq('id',S.ag));$('#ovl').innerHTML='';await loadAgencies();nav('equipa');route()}catch(err){toast('Erro ao guardar')}})}
 });
 
 /* ---------- Cópia de segurança ---------- */
@@ -2372,7 +2379,7 @@ async function importBackup(file){
             delete d.lineup;delete d.billing;if(d.checks&&!d.needs){d.needs=d.checks}delete d.checks;
             return{tour_id:nt.id,band_id:nb.id,agency_id:S.ag,formation_id:fid,billing_entity_id:bid2,data:d}});
           if(rows.length)await q(sb.from('shows').insert(rows));i+=rows.length;pr.textContent=`${i} de ${nS} datas…`}}
-      $('#ovl').innerHTML='';invalidate();await loadBands();location.hash='';route();toast('Dados importados')}
+      $('#ovl').innerHTML='';invalidate();await loadBands();nav('');route();toast('Dados importados')}
     catch(e){pr.textContent='Erro: '+(e.message||'');btn.disabled=false}});
   $('#ed button[type=submit]').textContent='Importar';
 }
