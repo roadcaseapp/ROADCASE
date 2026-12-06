@@ -1305,13 +1305,12 @@ function renderFormRiders(f){const el=f.querySelector('#edFo');if(!el)return;con
 $('#role').addEventListener('change',e=>{role=e.target.value;try{localStorage.setItem('rb-profile',role)}catch(_){}route();toast('Perfil: '+PROFILES.find(x=>x[0]===role)[1])});
 const SCR={},hRank=h=>{h=(h||'').replace(/^#/,'');return h===''?0:h[0]==='s'&&h[1]==='-'?3:h[0]==='t'&&h[1]==='-'?2:1};
 window.addEventListener('scroll',()=>{SCR[location.hash]=window.scrollY||0},{passive:true});
-document.addEventListener('click',()=>{S.fwd=Date.now()},true);document.addEventListener('keydown',e=>{if(e.key==='Enter')S.fwd=Date.now()},true);
-window.addEventListener('popstate',()=>{S.pop=!(S.fwd&&Date.now()-S.fwd<500)});
 window.addEventListener('hashchange',e=>{
   const oh=e.oldURL?new URL(e.oldURL).hash:'';let nh=location.hash;
-  if(S.pop){S.pop=false;const m=/^#s-([^-].*?)--(.+?)--/.exec(oh);
-    if(m&&hRank(nh)===0&&nh!=='#t-'+m[1]+'--'+m[2]){nh='#t-'+m[1]+'--'+m[2];history.replaceState(null,'',location.pathname+location.search+nh)}}
-  if(S.pop&&S.me&&(oh===''||oh==='#')&&nh!==''&&nh!=='#'){nh='';history.replaceState({rc:1},'',location.pathname+location.search)}
+  const wasPop=S.pop;S.pop=false;
+  if(!history.state||typeof history.state.i!=='number')history.replaceState({rc:1,i:S.hi},'',location.href);
+  if(/^#s-/.test(nh))S.fromHome=hRank(oh)===0;
+  if(wasPop&&S.me&&(oh===''||oh==='#')&&nh!==''&&nh!=='#'){nh='';history.replaceState({rc:1,i:S.hi},'',location.pathname+location.search)}
   const up=hRank(nh)<hRank(oh)&&SCR[nh]>0;
   if(!up)SCR[nh]=0;
   S.rs=up?{y:SCR[nh],until:Date.now()+2000}:null;
@@ -1426,7 +1425,7 @@ async function deleteAccountFlow(){
 }
 
 /* ---------- Voltar atrás com gesto a partir da borda esquerda ---------- */
-function parentHash(){const p=parse();if(p.v==='show')return `t-${p.b}--${p.t}`;if(p.v==='tour')return 'b-'+p.b;if(p.v==='band'||p.v==='team')return '';return null}
+function parentHash(){const p=parse();if(p.v==='show')return S.fromHome?'':`t-${p.b}--${p.t}`;if(p.v==='tour')return 'b-'+p.b;if(p.v==='band'||p.v==='team')return '';return null}
 {
   const swb=document.createElement('div');swb.id='swb';swb.setAttribute('aria-hidden','true');swb.textContent='‹';document.body.appendChild(swb);
   let sw=null;const reset=()=>{swb.classList.remove('drag','go');swb.style.transform='';swb.style.opacity=''};
@@ -1441,8 +1440,10 @@ function parentHash(){const p=parse();if(p.v==='show')return `t-${p.b}--${p.t}`;
 }
 /* Na página de início, o gesto/botão de voltar não sai da app */
 {const u=()=>location.pathname+location.search;
-  if(!location.hash)history.pushState({rc:1},'',u());
-  window.addEventListener('popstate',()=>{if(!location.hash&&S.me)history.pushState({rc:1},'',u())})}
+  S.hi=0;history.replaceState({rc:1,i:0},'',location.href);
+  if(!location.hash){history.pushState({rc:1,i:1},'',u());S.hi=1}
+  window.addEventListener('popstate',e=>{const i=e.state&&e.state.i;S.pop=typeof i==='number'&&i<S.hi;S.hi=typeof i==='number'?i:S.hi+1;
+    if(S.pop&&!location.hash&&S.me){history.pushState({rc:1,i:S.hi+1},'',u());S.hi++}})}
 /* Com uma janela aberta, o scroll é só da janela (nunca da página por baixo) */
 (function(){
   const ovl=$('#ovl');let ty=0,tx=0;
@@ -2092,7 +2093,7 @@ function inboxRead(it){
     closeMenu();if(okU)location.hash=it.url.slice(1);
   });
 }
-const APPV='v1.1.1.1';
+const APPV='v1.1.1.2';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
