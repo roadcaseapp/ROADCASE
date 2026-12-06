@@ -1,6 +1,6 @@
 // Roadcase — cache simples para abrir mais depressa e funcionar com rede fraca.
 // Páginas e configuração: tenta sempre a rede primeiro; usa a cópia guardada se não houver rede.
-const CACHE = 'roadcase-v1.1.2.0';
+const CACHE = 'roadcase-v1.1.3.0';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 // Peças externas necessárias para a app arrancar sem rede (iguais às do index.html).
 const CDN = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
