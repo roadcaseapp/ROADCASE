@@ -488,7 +488,7 @@ function status(tl){
     return i===ix+1?'next':'';
   });
 }
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function toast(m,ms){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||2200)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('Não foi possível copiar')}}
 const loading=m=>`<div class="skel" role="status" aria-label="${m}"><i></i><i></i><i></i></div>${S.stale?'<p class="note">Sem resposta da base de dados — a tentar…</p>':''}`;
 
@@ -2100,7 +2100,7 @@ function inboxRead(it){
     closeMenu();if(okU)nav(it.url.slice(1));
   });
 }
-const APPV='v1.1.3.1';
+const APPV='v1.1.3.2';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
@@ -2564,14 +2564,16 @@ async function pushState(){
 async function pushRefresh(){try{S.pushSt=await pushState()}catch(_){S.pushSt='unsupported'}}
 async function pushSave(sub){const j=sub.toJSON();await q(sb.rpc('save_push_subscription',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent}))}
 async function enablePush(){
+  const to=(p,ms,w)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(w+' demorou demasiado')),ms))]);
+  let step='permissão';
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('Notificações não permitidas neste dispositivo');await pushRefresh();return}
-    const reg=await navigator.serviceWorker.ready;
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_KEY)});
-    await pushSave(sub);await pushRefresh();toast('Notificações ativadas neste dispositivo')
-  }catch(e){await pushRefresh();toast('Não foi possível ativar as notificações')}
+    if(perm!=='granted'){toast(perm==='denied'?'Notificações bloqueadas. Permite-as nas definições do Android para esta app':'Permissão não concedida. Tenta outra vez e carrega em Permitir',6000);await pushRefresh();return}
+    step='serviço';const reg=await to(navigator.serviceWorker.ready,8000,'o serviço');
+    step='subscrição';let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await to(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_KEY)}),20000,'a subscrição');
+    step='registo';await pushSave(sub);await pushRefresh();toast('Notificações ativadas neste dispositivo')
+  }catch(e){await pushRefresh();toast('Não foi possível ativar ('+step+': '+String(e&&(e.name!=='Error'?e.name:'')||'')+' '+String(e&&e.message||e).slice(0,70)+')',9000)}
 }
 async function disablePush(){
   try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
