@@ -398,10 +398,11 @@ button,a.btn,.mi,.pri,.crumbs a,.sect,.sub,.mxh,.linkish,.ckl,.doc .dn,.xfiles .
 .spi label{display:block;font-size:12px;color:var(--mute)}.spi label input{display:block;width:100%;margin-top:3px;font:inherit;padding:7px 8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;box-sizing:border-box}
 .spi label.wide{margin-bottom:8px}.spg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.spg small{display:none}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.spchips .sm.on,.sptabs button.on{background:var(--ink);color:var(--bg)}
-.spsw{display:flex;gap:8px;margin:8px 0}.spsw button{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.spsw button.on{border-color:var(--ink)}
+.spsw{display:flex;gap:8px;margin:8px 0}.spsw button{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.spsw button.on{border-color:var(--ink)}
 .sptabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.sptabs button{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .spadd{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.spadd button{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:8px 4px;font:inherit;font-size:12px;cursor:pointer;text-align:center}
 .spadd button i{display:block;background:#6b7280;border:1px solid #fff4;max-width:70px;max-height:56px}.spadd img{border-radius:6px;background:#2a2e3a}
+.splook summary{cursor:pointer;font-weight:600;font-size:13px;margin:6px 0}.spl{margin:6px 0 2px;font-size:12px;color:var(--mute)}.splook .spsw{flex-wrap:wrap;margin:4px 0}
 @media(min-width:900px){.sp{grid-template-columns:minmax(0,1fr) 340px}.sptop{grid-column:1/-1}.spstage{height:calc(100vh - 210px);max-height:none}.spside{max-height:calc(100vh - 210px);overflow:auto}}
 </style>
 </head>
@@ -770,7 +771,9 @@ const spC=(x,y,z,r,h,c,ax)=>['c',x,y,z,r,h,c,ax||'y'];
 const spS=(x,y,z,rx,ry,rz,c)=>['s',x,y,z,rx,ry,rz,c];
 const spP=(x,y,z,w,pts,c)=>['p',x,y,z,w,pts,c];
 /* pessoa: pose stand|sit; arms down|hold|up|keys */
+let spOvr={};
 function spPerson(o){
+  o={...o,...spOvr};const hs=o.hs||'curto';
   const sk=o.sk||'#e0b48f',sh=o.sh||'#3b82f6',pa=o.pa||'#1f2937',hr=o.hr||'#2b1b12',pose=o.pose||'stand',arms=o.arms||'down',P=[];
   let hy=1.58,ty=1.12;
   if(pose==='sit'){
@@ -781,7 +784,10 @@ function spPerson(o){
   }else{
     P.push(spB(-.1,.41,0,.15,.82,.17,pa),spB(.1,.41,0,.15,.82,.17,pa),spB(-.1,.03,.04,.15,.06,.27,'#111827'),spB(.1,.03,.04,.15,.06,.27,'#111827'));
   }
-  P.push(spB(0,ty,0,.42,.6,.22,sh),spC(0,ty+.33,0,.05,.08,sk),spS(0,hy,0,.115,.13,.12,sk),spS(0,hy+.035,-.012,.122,.12,.12,hr));
+  P.push(spB(0,ty,0,.42,.6,.22,sh),spC(0,ty+.33,0,.05,.08,sk),spS(0,hy,0,.115,.13,.12,sk));
+  if(hs==='curto')P.push(spS(0,hy+.035,-.012,.122,.12,.12,hr));
+  else if(hs==='longo')P.push(spS(0,hy+.035,-.012,.124,.12,.125,hr),spB(0,hy-.12,-.09,.25,.4,.07,hr));
+  else if(hs==='bone')P.push(spC(0,hy+.09,0,.125,.06,sh),spB(0,hy+.075,.13,.2,.02,.12,sh));
   const ax=.27;
   if(arms==='up'){P.push(spB(-ax,ty+.5,0,.1,.6,.11,sh),spB(ax,ty+.5,0,.1,.6,.11,sh))}
   else if(arms==='hold'||arms==='keys'){
@@ -889,7 +895,7 @@ class SpGL{
   }
   up(m){const gl=this.gl,vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,m.v,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i,gl.STATIC_DRAW);return{vb,ib,n:m.i.length}}
   lines(pts){const gl=this.gl,vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pts.flat()),gl.STATIC_DRAW);return{vb,n:pts.length}}
-  mesh(k){if(!this.meshes[k])this.meshes[k]=this.up(spBuild(SPLIB[k].p()));return this.meshes[k]}
+  mesh(k,o){const key=o&&Object.keys(o).length?k+JSON.stringify(o):k;if(!this.meshes[key]){spOvr=o||{};try{this.meshes[key]=this.up(spBuild(SPLIB[k].p()))}finally{spOvr={}}}return this.meshes[key]}
   size(w,h){const dpr=Math.min(window.devicePixelRatio||1,2);const W=Math.max(2,Math.round(w*dpr)),H=Math.max(2,Math.round(h*dpr));if(this.cv.width!==W||this.cv.height!==H){this.cv.width=W;this.cv.height=H}this.gl.viewport(0,0,W,H)}
   clear(r,g,b){const gl=this.gl;gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
   draw(m,M,VP,mul,add){const gl=this.gl;gl.useProgram(this.pm);gl.uniformMatrix4fv(this.um.vp,false,VP);gl.uniformMatrix4fv(this.um.m,false,M);gl.uniform3fv(this.um.mul,mul||[1,1,1]);gl.uniform3fv(this.um.add,add||[0,0,0]);
@@ -905,6 +911,9 @@ class SpGL{
 const spFmt=v=>String(spR(v,2)).replace('.',',');
 const spRad=r=>(r||0)*Math.PI/180;
 const SPCOL=['#6b7280','#374151','#7c5a3a','#1e3a5f','#7f1d1d','#14532d'];
+const SPSKIN=['#f1c9a5','#e0b48f','#c68642','#8d5524','#5a3a22'],SPHAIR=['#111111','#2b1b12','#5b3a1a','#d6a35c','#b4531c','#9ca3af','#e5e7eb'],SPSHIRT=['#e11d48','#2563eb','#0f766e','#ca8a04','#7c3aed','#ea580c','#111827','#f8fafc','#16a34a','#db2777'],SPPANT=['#1f2937','#111827','#374151','#1e3a5f','#78350f','#e5e7eb'],SPHS=[['curto','Curto'],['longo','Comprido'],['careca','Careca'],['bone','Boné']];
+const spOk=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+function spOpts(o){const r={};if(o&&typeof o==='object'){['sk','hr','sh','pa'].forEach(k=>{if(spOk(o[k]))r[k]=o[k]});if(['curto','longo','careca','bone'].includes(o.hs))r.hs=o.hs}return r}
 const SPCATCOL={Pessoas:'#4f8cff',Instrumentos:'#f59e0b','Som e palco':'#34d399'};
 const SPSZ=[[1,1],[2,1],[2,2],[3,2],[4,2]];
 const SPHV=[.2,.4,.6,.8,1,1.2];
@@ -915,7 +924,7 @@ function spNorm(d){
   (Array.isArray(d.items)?d.items:[]).slice(0,250).forEach(it=>{
     if(!it||typeof it!=='object')return;
     if(it.t==='riser')o.items.push({t:'riser',id:String(it.id||spUid()).slice(0,20),x:spN(it.x,0),z:spN(it.z,0),w:spClamp(spN(it.w,2),.1,30),d:spClamp(spN(it.d,1),.1,30),h:spClamp(spN(it.h,.4),.02,3),r:spN(it.r,0),c:/^#[0-9a-f]{6}$/i.test(it.c||'')?it.c:SPCOL[0],l:String(it.l||'').slice(0,40)});
-    else if(it.t==='obj'&&SPLIB[it.k]){const L=SPLIB[it.k];o.items.push({t:'obj',k:it.k,id:String(it.id||spUid()).slice(0,20),x:spN(it.x,0),z:spN(it.z,0),w:spClamp(spN(it.w,L.w),.1,30),d:spClamp(spN(it.d,L.d),.1,30),h:spClamp(spN(it.h,L.h),.05,8),r:spN(it.r,0),l:String(it.l||'').slice(0,40)})}
+    else if(it.t==='obj'&&SPLIB[it.k]){const L=SPLIB[it.k];o.items.push({t:'obj',k:it.k,id:String(it.id||spUid()).slice(0,20),x:spN(it.x,0),z:spN(it.z,0),w:spClamp(spN(it.w,L.w),.1,30),d:spClamp(spN(it.d,L.d),.1,30),h:spClamp(spN(it.h,L.h),.05,8),r:spN(it.r,0),l:String(it.l||'').slice(0,40),o:spOpts(it.o)})}
   });
   return o;
 }
@@ -1065,7 +1074,7 @@ function spDraw3(){
   D.items.forEach(it=>{
     const sel=SP.sel===it.id,add=sel?[.2,.15,0]:null,ry=-spRad(it.r);
     if(it.t==='riser'){const c=spHex(it.c);g.draw(g.unit,spM4.trs(it.x,base,it.z,ry,it.w,it.h,it.d),VP,c,add);g.drawL(g.unitE,spM4.trs(it.x,base,it.z,ry,it.w,it.h,it.d),VP,sel?[1,.85,.2]:[.82,.84,.88])}
-    else{const L=SPLIB[it.k],y=base+el[it.id];g.draw(g.mesh(it.k),spM4.trs(it.x,y,it.z,ry,it.w/L.w,it.h/L.h,it.d/L.d),VP,[1,1,1],add);if(sel)g.drawL(g.unitE,spM4.trs(it.x,y,it.z,ry,it.w,it.h,it.d),VP,[1,.85,.2])}
+    else{const L=SPLIB[it.k],y=base+el[it.id];g.draw(g.mesh(it.k,it.o),spM4.trs(it.x,y,it.z,ry,it.w/L.w,it.h/L.h,it.d/L.d),VP,[1,1,1],add);if(sel)g.drawL(g.unitE,spM4.trs(it.x,y,it.z,ry,it.w,it.h,it.d),VP,[1,.85,.2])}
   });
   const x=SP.xo;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
   const lab=(p,t,col,sz)=>{const s=spPr(p,VP,W,H);if(s)spHalo(x,t,s[0],s[1],col,sz||11)};
@@ -1111,6 +1120,7 @@ function spDown(e){
   const[px,py]=spXY(e);SP.ptr.set(e.pointerId,{x:px,y:py});
   if(SP.ptr.size>=2){const[a,b]=[...SP.ptr.values()];SP.g={mode:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,s0:SP.v2.s,dist0:SP.cam.dist};return}
   const it=SP.view==='3d'?spHit3(px,py):spHit2(px,py),pan=e.button>0||e.shiftKey;
+  if(it&&SP.view==='3d'){if(SP.sel!==it.id){SP.sel=it.id;spInsp();spDraw()}SP.g={mode:'cam',sx:px,sy:py,lx:px,ly:py,moved:false,pan,hit:true};return}
   if(it&&!pan){
     if(SP.sel!==it.id){SP.sel=it.id;spInsp();spDraw()}
     const gp=spGround(px,py,it);SP.g={mode:'item',it,sx:px,sy:py,moved:false,ox:gp?it.x-gp[0]:0,oz:gp?it.z-gp[1]:0,ok:!!gp};
@@ -1137,7 +1147,7 @@ function spPan3(dx,dy){const c=SP.cam,k=c.dist*.0017,cy=Math.cos(c.yaw),sy=Math.
 function spUp(e){
   const g=SP.g;SP.ptr.delete(e.pointerId);
   if(g&&g.mode==='pinch'){if(SP.ptr.size<2)SP.g=null;return}
-  if(g&&g.mode==='cam'&&!g.moved&&SP.sel){SP.sel=null;spInsp();spDraw()}
+  if(g&&g.mode==='cam'&&!g.moved&&!g.hit&&SP.sel){SP.sel=null;spInsp();spDraw()}
   SP.g=null;
 }
 function spWheel(e){if(!SP.cur)return;e.preventDefault();const f=Math.exp(-e.deltaY*.0015);
@@ -1175,9 +1185,17 @@ function spInsp(){
   r.innerHTML=`<div class="spi"><h3>${esc(spName(it))}${it.t==='obj'&&el?` <small>sobre estrado de ${spFmt(el)} m</small>`:''}</h3>
    <label class="wide">Nome (opcional)<input data-f="l" maxlength="40" autocomplete="off" value="${esc(it.l||'')}"${SP.edit?'':' disabled'}></label>
    <div class="spg">${fld('w','Largura','m')}${fld('d','Profundidade','m')}${fld('h',it.t==='riser'?'Altura':'Altura do objeto','m')}${fld('x','Posição X','m')}${fld('z','Posição Z','m')}${fld('r','Rotação','°')}</div>
+   ${SP.edit&&it.t==='obj'&&SPLIB[it.k].cat==='Pessoas'?spLook(it):''}
    ${SP.edit?`${it.t==='riser'?`<div class="spchips">${SPHV.map(h=>`<button type="button" class="sm${Math.abs(h-it.h)<.001?' on':''}" data-hv="${h}">${spFmt(h)} m</button>`).join('')}</div><div class="spsw">${SPCOL.map(c=>`<button type="button" style="background:${c}"${c===it.c?' class="on"':''} data-co="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`:''}
    <div class="acts"><button type="button" class="sm" data-rot="-15">⟲ 15°</button><button type="button" class="sm" data-rot="15">⟳ 15°</button><button type="button" class="sm" data-rot="90">90°</button><button type="button" class="sm" data-sp="dup">Duplicar</button><button type="button" class="sm danger" data-sp="del">Apagar</button></div>`:''}</div>`;
 }
+function spLook(it){
+  const o=it.o||{},sw=(k,l,arr,def)=>`<p class="spl">${l}</p><div class="spsw">${arr.map(c=>`<button type="button" style="background:${c}"${(o[k]||def)===c?' class="on"':''} data-lk="${k}" data-v="${c}" aria-label="${l} ${c}"></button>`).join('')}</div>`;
+  const dd=spDefs(it.k);
+  return `<details class="splook" open><summary>Aparência da pessoa</summary>${sw('sk','Pele',SPSKIN,dd.sk)}${sw('hr','Cabelo',SPHAIR,dd.hr)}<p class="spl">Estilo do cabelo</p><div class="spchips">${SPHS.map(([v,l])=>`<button type="button" class="sm${(o.hs||'curto')===v?' on':''}" data-lk="hs" data-v="${v}">${l}</button>`).join('')}</div>${sw('sh','Camisola',SPSHIRT,dd.sh)}${sw('pa','Calças',SPPANT,dd.pa)}<p class="note" style="margin:6px 0 0">Para ficar mais parecido: ajusta também a altura acima.</p></details>`;
+}
+const SPD={};
+function spDefs(k){if(SPD[k])return SPD[k];const m=SPLIB[k].p.toString(),f=n=>{const r=new RegExp(n+":'(#[0-9a-f]{6})'","i").exec(m);return r?r[1]:null};return SPD[k]={sk:f('sk')||'#e0b48f',hr:f('hr')||'#2b1b12',sh:f('sh')||'#3b82f6',pa:f('pa')||'#1f2937'}}
 function spPal(){
   const r=SP.root&&SP.root.querySelector('#spPal');if(!r)return;const tabs=['Estrados',...SPCATS];
   let body='';
@@ -1216,6 +1234,7 @@ function spClick(e){
   if(t.dataset.ar){const[w,d]=t.dataset.ar.split('x').map(Number);spAdd({t:'riser',w,d,h:SP.nh,c:SPCOL[0],l:'',x:0,z:0});return}
   if(t.dataset.add){const L=SPLIB[t.dataset.add];spAdd({t:'obj',k:t.dataset.add,w:L.w,d:L.d,h:L.h,l:'',x:0,z:0});return}
   const it=spSelIt();
+  if(t.dataset.lk&&it&&SP.edit){spPush();it.o={...(it.o||{}),[t.dataset.lk]:t.dataset.v};spDirty();spInsp();spDraw();return}
   if(t.dataset.hv&&it&&SP.edit){spPush();it.h=parseFloat(t.dataset.hv);spDirty();spInsp();spDraw();return}
   if(t.dataset.co&&it&&SP.edit){spPush();it.c=t.dataset.co;spDirty();spInsp();spDraw();return}
   if(t.dataset.rot&&it&&SP.edit){spPush();it.r=((Math.round(it.r+parseFloat(t.dataset.rot))%360)+360)%360;spDirty();spSync();spDraw();return}
@@ -2647,7 +2666,7 @@ function inboxRead(it){
     closeMenu();if(okU)nav(it.url.slice(1));
   });
 }
-const APPV='v2.0.0.1';
+const APPV='v2.0.1.0';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
