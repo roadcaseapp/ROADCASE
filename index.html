@@ -917,21 +917,23 @@ function spOpts(o){const r={};if(o&&typeof o==='object'){['sk','hr','sh','pa'].f
 const SPCATCOL={Pessoas:'#4f8cff',Instrumentos:'#f59e0b','Som e palco':'#34d399'};
 const SPSZ=[[1,1],[2,1],[2,2],[3,2],[4,2]];
 const SPHV=[.2,.4,.6,.8,1,1.2];
-const spName=it=>it.t==='riser'?'Estrado':((SPLIB[it.k]||{}).n||'Objeto');
+const spName=it=>it.t==='riser'?'Estrado':it.t==='model'?(it.l||'Modelo importado'):((SPLIB[it.k]||{}).n||'Objeto');
 function spNorm(d){
   d=d&&typeof d==='object'?d:{};const s=d.stage||{};
   const o={v:1,stage:{w:spClamp(spN(s.w,10),1,60),d:spClamp(spN(s.d,6),1,40),h:spClamp(spN(s.h,1),0,4)},items:[]};
   (Array.isArray(d.items)?d.items:[]).slice(0,250).forEach(it=>{
     if(!it||typeof it!=='object')return;
     if(it.t==='riser')o.items.push({t:'riser',id:String(it.id||spUid()).slice(0,20),x:spN(it.x,0),z:spN(it.z,0),w:spClamp(spN(it.w,2),.1,30),d:spClamp(spN(it.d,1),.1,30),h:spClamp(spN(it.h,.4),.02,3),r:spN(it.r,0),c:/^#[0-9a-f]{6}$/i.test(it.c||'')?it.c:SPCOL[0],l:String(it.l||'').slice(0,40)});
+    else if(it.t==='model'&&it.f&&spMkPath(it.f)&&['y','z'].includes(it.up)){const L=spN(it.u,1);o.items.push({t:'model',id:String(it.id||spUid()).slice(0,20),f:{path:it.f.path,name:String(it.f.name||'modelo').slice(0,120),size:spN(it.f.size,0)},up:it.up,u:L>0&&L<=1000?L:1,bw:spClamp(spN(it.bw,1),.001,5000),bd:spClamp(spN(it.bd,1),.001,5000),bh:spClamp(spN(it.bh,1),.001,5000),x:spClamp(spN(it.x,0),-500,500),z:spClamp(spN(it.z,0),-500,500),y:spClamp(spN(it.y,0),-50,50),w:spClamp(spN(it.w,1),.05,500),d:spClamp(spN(it.d,1),.05,500),h:spClamp(spN(it.h,1),.05,500),r:spN(it.r,0),l:String(it.l||'').slice(0,40)})}
     else if(it.t==='obj'&&SPLIB[it.k]){const L=SPLIB[it.k];o.items.push({t:'obj',k:it.k,id:String(it.id||spUid()).slice(0,20),x:spN(it.x,0),z:spN(it.z,0),w:spClamp(spN(it.w,L.w),.1,30),d:spClamp(spN(it.d,L.d),.1,30),h:spClamp(spN(it.h,L.h),.05,8),r:spN(it.r,0),l:String(it.l||'').slice(0,40),o:spOpts(it.o)})}
   });
+  const pl=d.plan;if(pl&&pl.f&&spMkPath(pl.f))o.plan={f:{path:pl.f.path,name:String(pl.f.name||'planta.dxf').slice(0,120),size:spN(pl.f.size,0)},u:spN(pl.u,1)>0?spN(pl.u,1):1,x:spN(pl.x,0),z:spN(pl.z,0),r:spN(pl.r,0),o:spClamp(spN(pl.o,.6),.05,1)};
   return o;
 }
 const spInRect=(it,x,z,pad)=>{const a=spRad(it.r),c=Math.cos(a),s=Math.sin(a),dx=x-it.x,dz=z-it.z,lx=dx*c+dz*s,lz=-dx*s+dz*c,p=pad||0;return Math.abs(lx)<=it.w/2+p&&Math.abs(lz)<=it.d/2+p};
 function spElevs(){
   const D=SP.cur.data,rs=D.items.filter(i=>i.t==='riser'),m={};
-  D.items.forEach(it=>{m[it.id]=it.t==='riser'?0:rs.reduce((mx,r)=>spInRect(r,it.x,it.z)?Math.max(mx,r.h):mx,0)});
+  D.items.forEach(it=>{m[it.id]=it.t==='riser'?0:it.t==='model'?(it.y||0):rs.reduce((mx,r)=>spInRect(r,it.x,it.z)?Math.max(mx,r.h):mx,0)});
   return m;
 }
 const spSnapV=(v,it)=>{const s=it&&it.t==='riser'?.1:.05;return spR(Math.round(v/s)*s,3)};
@@ -972,6 +974,7 @@ function spMount(){
     const b=bandOf(bid);SP.band=b;
     SP.cur={id:row.id,name:row.name,row,data:spNorm(row.data)};
     SP.edit=!!b&&canEditAg(b.agency_id)&&!S.offAt&&navigator.onLine;
+    try{SP.nolab=localStorage.getItem('rc_splab')==='0'}catch(_){SP.nolab=false}
     SP.hist=[];SP.sel=null;SP.dirty=false;SP.view='2d';SP.tab='Estrados';SP.nh=.4;SP.v2=null;SP.cam=null;SP.ptr=new Map();SP.g=null;
     spBuildUI(root);
   }).catch(e=>{if(SP.root===root)root.innerHTML=`<p class="note">${esc(offErr('Não foi possível abrir o stage plot.'))}</p>`});
@@ -991,7 +994,7 @@ function spBuildUI(root){
   const e=SP.edit;
   root.innerHTML=`<div class="sptop"><button type="button" class="sm spnm" data-sp="more" title="Nome, duplicar, apagar">${esc(SP.cur.name)} ✎</button><span class="spst" id="spSt" role="status">${e?'Guardado':'Só leitura'}</span>
    <div class="spseg" role="tablist"><button type="button" data-sp="v2" class="on" role="tab">Planta</button><button type="button" data-sp="v3" role="tab">3D</button></div>
-   <div class="acts">${e?'<button type="button" class="sm" data-sp="undo" disabled aria-label="Desfazer">↶ Desfazer</button><button type="button" class="sm pri" data-sp="lib">+ Adicionar</button><button type="button" class="sm" data-sp="stage">Palco</button>':''}<button type="button" class="sm" data-sp="fit">Centrar</button><button type="button" class="sm" data-sp="img">Imagem</button></div></div>
+   <div class="acts">${e?'<button type="button" class="sm" data-sp="undo" disabled aria-label="Desfazer">↶ Desfazer</button><button type="button" class="sm pri" data-sp="lib">+ Adicionar</button><button type="button" class="sm" data-sp="imp">Importar CAD/3D</button><button type="button" class="sm" data-sp="stage">Palco</button>':''}${SP.edit?`<button type="button" class="sm" data-sp="plan"${SP.cur.data.plan?'':' hidden'}>Planta CAD</button>`:''}<button type="button" class="sm" data-sp="lab" aria-pressed="${!SP.nolab}">Legendas: ${SP.nolab?'não':'sim'}</button><button type="button" class="sm" data-sp="fit">Centrar</button><button type="button" class="sm" data-sp="img">Imagem</button></div></div>
    <div class="spstage" id="spStage"><canvas id="spC2"></canvas><canvas id="spC3" hidden></canvas><canvas id="spOv" hidden></canvas><div class="sphint" id="spHint"></div></div>
    <div class="spside">${e?'<div id="spPal"></div>':''}<div id="spInsp"></div></div>`;
   SP.stage=root.querySelector('#spStage');SP.c2=root.querySelector('#spC2');SP.c3=root.querySelector('#spC3');SP.ov=root.querySelector('#spOv');
@@ -1002,7 +1005,7 @@ function spBuildUI(root){
   root.addEventListener('click',spClick);root.addEventListener('change',spChange);
   document.addEventListener('keydown',spKey);
   SP.ro=new ResizeObserver(()=>spResize());SP.ro.observe(st);
-  spResize();spInsp();spPal();spFit();
+  spResize();spInsp();spPal();spFit();spLoadAll();
 }
 function spResize(){
   if(!SP.stage)return;const r=SP.stage.getBoundingClientRect();const W=Math.max(60,Math.round(r.width)),H=Math.max(60,Math.round(r.height)),dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1015,9 +1018,10 @@ function spFit(){
   SP.v2={s:Math.min((W-50)/(s.w+1),(H-70)/(s.d+1.6)),cx:0,cz:.3};
   const asp=W/H;SP.cam={yaw:0,pitch:.55,dist:Math.max(6,(s.w/2+1.2)/(.414*Math.min(asp,1.6)),s.d*1.25+2.5),tx:0,ty:s.h+.4,tz:0};spDraw();
 }
-function spDraw(){if(SP.raf||!SP.stage)return;SP.raf=requestAnimationFrame(()=>{SP.raf=0;if(!SP.stage)return;SP.view==='3d'?spDraw3():spDraw2()})}
-function spDrawNow(){cancelAnimationFrame(SP.raf);SP.raf=0;if(!SP.stage)return;SP.view==='3d'?spDraw3():spDraw2()}
-function spHalo(x,t,px,py,col,sz,al){x.font=`600 ${sz||12}px system-ui,sans-serif`;x.textAlign=al||'center';x.textBaseline='middle';x.lineWidth=3;x.strokeStyle='rgba(8,10,14,.85)';x.lineJoin='round';x.strokeText(t,px,py);x.fillStyle=col||'#f1f0ec';x.fillText(t,px,py)}
+function spDraw(){if(SP.raf||!SP.stage)return;SP.raf=requestAnimationFrame(()=>{SP.raf=0;if(!SP.stage)return;spPlanBtn();SP.view==='3d'?spDraw3():spDraw2()})}
+function spPlanBtn(){const b=SP.root&&SP.root.querySelector('[data-sp=plan]');if(b&&SP.cur)b.hidden=!SP.cur.data.plan}
+function spDrawNow(){spPlanBtn();cancelAnimationFrame(SP.raf);SP.raf=0;if(!SP.stage)return;SP.view==='3d'?spDraw3():spDraw2()}
+function spHalo(x,t,px,py,col,sz,al,keep){if(SP.nolab&&!keep)return;x.font=`600 ${sz||12}px system-ui,sans-serif`;x.textAlign=al||'center';x.textBaseline='middle';x.lineWidth=3;x.strokeStyle='rgba(8,10,14,.85)';x.lineJoin='round';x.strokeText(t,px,py);x.fillStyle=col||'#f1f0ec';x.fillText(t,px,py)}
 /* ---------- planta 2D ---------- */
 const sp2s=(x,z)=>[SP.sz.W/2+(x-SP.v2.cx)*SP.v2.s,SP.sz.H/2+(z-SP.v2.cz)*SP.v2.s];
 const sp2w=(px,py)=>[(px-SP.sz.W/2)/SP.v2.s+SP.v2.cx,(py-SP.sz.H/2)/SP.v2.s+SP.v2.cz];
@@ -1031,9 +1035,10 @@ function spDraw2(){
   for(let g=Math.ceil(-st.d/2);g<=st.d/2;g++){const[,b]=sp2s(0,g);x.moveTo(x0,b);x.lineTo(x1,b)}x.stroke();
   x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.strokeRect(x0,y0,x1-x0,y1-y0);
   x.strokeStyle='rgba(255,255,255,.12)';x.setLineDash([6,6]);x.lineWidth=1;const[cxp]=sp2s(0,0);x.beginPath();x.moveTo(cxp,y0);x.lineTo(cxp,y1);x.stroke();x.setLineDash([]);
-  spHalo(x,'▼ PÚBLICO',(x0+x1)/2,y1+16,'#9aa3b2',11);spHalo(x,'FUNDO DO PALCO',(x0+x1)/2,y0-12,'#7b8494',10);
+  spHalo(x,'▼ PÚBLICO',(x0+x1)/2,y1+16,'#9aa3b2',11,'center',true);spHalo(x,'FUNDO DO PALCO',(x0+x1)/2,y0-12,'#7b8494',10,'center',true);
   spHalo(x,spFmt(st.w)+' m',(x0+x1)/2,y1+32,'#cbd5e1',11);
   x.save();x.translate(x0-14,(y0+y1)/2);x.rotate(-Math.PI/2);spHalo(x,spFmt(st.d)+' m',0,0,'#cbd5e1',11);x.restore();
+  if(D.plan){const sg=spPlanSegs(D.plan);if(sg){x.strokeStyle='rgba(125,190,255,'+D.plan.o+')';x.lineWidth=1;x.beginPath();for(let k=0;k<sg.length;k+=4){const[a,b]=sp2s(sg[k],sg[k+1]),[c,d]=sp2s(sg[k+2],sg[k+3]);x.moveTo(a,b);x.lineTo(c,d)}x.stroke()}else{const e=SPFILES.get(D.plan.f.path);spHalo(x,e&&e.st==='err'?'Não foi possível ler a planta CAD':'A carregar planta CAD…',W/2,18,'#9aa3b2',11,'center',true)}}
   const items=D.items,el=spElevs();
   const poly=it=>{const[px,py]=sp2s(it.x,it.z);x.save();x.translate(px,py);x.rotate(spRad(it.r));return[px,py]};
   items.filter(i=>i.t==='riser').forEach(it=>{
@@ -1044,6 +1049,10 @@ function spDraw2(){
     const[px,py]=sp2s(it.x,it.z);const tx=px-w/2+4,ty=py-d/2+9;if(w>34)spHalo(x,(it.l?it.l+' · ':'')+'h '+spFmt(it.h),tx,ty,'#fff',10,'left');
     if(sel&&w>50)spHalo(x,spFmt(it.w)+'×'+spFmt(it.d)+' m',tx,ty+12,'#fde68a',10,'left');
   });
+  items.filter(i=>i.t==='model').forEach(it=>{
+    const[px,py]=poly(it),w=it.w*V.s,d=it.d*V.s,sel=SP.sel===it.id,e=SPFILES.get(it.f.path);
+    x.fillStyle='rgba(200,204,212,.28)';x.fillRect(-w/2,-d/2,w,d);x.setLineDash([6,4]);x.lineWidth=sel?3:1.5;x.strokeStyle=sel?'#fbbf24':'rgba(220,224,232,.8)';x.strokeRect(-w/2,-d/2,w,d);x.setLineDash([]);x.restore();
+    spHalo(x,(e&&e.st==='err'?'⚠ ':e&&e.st==='load'?'… ':'')+spName(it),px,py,'#fff',11);if(sel)spHalo(x,spFmt(it.w)+'×'+spFmt(it.d)+' m · h '+spFmt(it.h),px,py+14,'#fde68a',10)});
   items.filter(i=>i.t==='obj').forEach(it=>{
     const L=SPLIB[it.k],[px,py]=poly(it);const w=Math.max(it.w*V.s,14),d=Math.max(it.d*V.s,14),sel=SP.sel===it.id,col=SPCATCOL[L.cat];
     x.fillStyle=col+(L.cat==='Pessoas'?'dd':'aa');x.strokeStyle=sel?'#fbbf24':'rgba(0,0,0,.65)';x.lineWidth=sel?3:1.5;
@@ -1071,14 +1080,16 @@ function spDraw3(){
   g.draw(g.unit,spM4.trs(0,0,0,0,st.w,Math.max(st.h,.02),st.d),VP,[.3,.33,.4]);
   if(st.h>0)g.drawL(SP.grid,spM4.trs(0,0,0,0,1,1,1),VP,[.33,.36,.43]);
   const base=st.h,el=spElevs();
+  if(D.plan){const sg=spPlanSegs(D.plan);if(sg){const k=D.plan.f.path+[D.plan.u,D.plan.x,D.plan.z,D.plan.r].join('|');if(!SP.pgl||SP.pgl.k!==k){const P=[];for(let q=0;q<sg.length;q+=2)P.push([sg[q],.012,sg[q+1]]);SP.pgl={k,l:g.lines(P)}}const o=D.plan.o;g.drawL(SP.pgl.l,spM4.trs(0,0,0,0,1,1,1),VP,[.2+.25*o,.22+.48*o,.27+.73*o])}}
   D.items.forEach(it=>{
     const sel=SP.sel===it.id,add=sel?[.2,.15,0]:null,ry=-spRad(it.r);
     if(it.t==='riser'){const c=spHex(it.c);g.draw(g.unit,spM4.trs(it.x,base,it.z,ry,it.w,it.h,it.d),VP,c,add);g.drawL(g.unitE,spM4.trs(it.x,base,it.z,ry,it.w,it.h,it.d),VP,sel?[1,.85,.2]:[.82,.84,.88])}
+    else if(it.t==='model'){const nm=spModelN(it);if(nm){const y=base+el[it.id],ms=g.modelMesh(it.f.path+'|'+it.up+'|'+it.u,nm),M=spM4.trs(it.x,y,it.z,ry,it.w/Math.max(it.bw,1e-3),it.h/Math.max(it.bh,1e-3),it.d/Math.max(it.bd,1e-3));ms.forEach(m=>g.draw(m,M,VP,[1,1,1],add));if(sel)g.drawL(g.unitE,spM4.trs(it.x,y,it.z,ry,it.w,it.h,it.d),VP,[1,.85,.2])}}
     else{const L=SPLIB[it.k],y=base+el[it.id];g.draw(g.mesh(it.k,it.o),spM4.trs(it.x,y,it.z,ry,it.w/L.w,it.h/L.h,it.d/L.d),VP,[1,1,1],add);if(sel)g.drawL(g.unitE,spM4.trs(it.x,y,it.z,ry,it.w,it.h,it.d),VP,[1,.85,.2])}
   });
   const x=SP.xo;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-  const lab=(p,t,col,sz)=>{const s=spPr(p,VP,W,H);if(s)spHalo(x,t,s[0],s[1],col,sz||11)};
-  lab([0,base,st.d/2+.9],'▼ PÚBLICO','#9aa3b2',11);lab([0,base,st.d/2+.35],spFmt(st.w)+' m','#cbd5e1',11);lab([st.w/2+.45,base,0],spFmt(st.d)+' m','#cbd5e1',11);
+  const lab=(p,t,col,sz,keep)=>{const s=spPr(p,VP,W,H);if(s)spHalo(x,t,s[0],s[1],col,sz||11,'center',keep)};
+  lab([0,base,st.d/2+.9],'▼ PÚBLICO','#9aa3b2',11,true);lab([0,base,st.d/2+.35],spFmt(st.w)+' m','#cbd5e1',11);lab([st.w/2+.45,base,0],spFmt(st.d)+' m','#cbd5e1',11);
   if(st.h>0)lab([-st.w/2-.45,st.h/2,st.d/2],'palco '+spFmt(st.h)+' m','#cbd5e1',10);
   D.items.forEach(it=>{
     const sel=SP.sel===it.id;
@@ -1109,6 +1120,7 @@ function spPlane(px,py,y){const r=spRay(px,py);if(Math.abs(r.d[1])<1e-5)return n
 function spHit2(px,py){
   const[x,z]=sp2w(px,py),pad=Math.max(0,8/SP.v2.s),its=SP.cur.data.items;
   for(let i=its.length-1;i>=0;i--)if(its[i].t==='obj'&&spInRect(its[i],x,z,pad))return its[i];
+  for(let i=its.length-1;i>=0;i--)if(its[i].t==='model'&&spInRect(its[i],x,z,pad))return its[i];
   for(let i=its.length-1;i>=0;i--)if(its[i].t==='riser'&&spInRect(its[i],x,z,pad/2))return its[i];
   return null;
 }
@@ -1184,7 +1196,8 @@ function spInsp(){
   const el=SP.cur?spElevs()[it.id]:0,fld=(k,l,u)=>`<label>${l}<input data-f="${k}" inputmode="decimal" autocomplete="off" value="${esc(spFmt(it[k]))}"${SP.edit?'':' disabled'}>${u?`<small>${u}</small>`:''}</label>`;
   r.innerHTML=`<div class="spi"><h3>${esc(spName(it))}${it.t==='obj'&&el?` <small>sobre estrado de ${spFmt(el)} m</small>`:''}</h3>
    <label class="wide">Nome (opcional)<input data-f="l" maxlength="40" autocomplete="off" value="${esc(it.l||'')}"${SP.edit?'':' disabled'}></label>
-   <div class="spg">${fld('w','Largura','m')}${fld('d','Profundidade','m')}${fld('h',it.t==='riser'?'Altura':'Altura do objeto','m')}${fld('x','Posição X','m')}${fld('z','Posição Z','m')}${fld('r','Rotação','°')}</div>
+   <div class="spg">${fld('w','Largura','m')}${fld('d','Profundidade','m')}${fld('h',it.t==='riser'?'Altura':'Altura do objeto','m')}${fld('x','Posição X','m')}${fld('z','Posição Z','m')}${fld('r','Rotação','°')}${it.t==='model'?fld('y','Altura base','m'):''}</div>
+   ${SP.edit&&it.t==='model'?`<div class="acts"><button type="button" class="sm" data-my="0">Sobre o palco</button><button type="button" class="sm" data-my="floor">No chão</button><button type="button" class="sm" data-my="orig">Tamanho original</button></div><p class="note" style="margin:6px 0">${esc(it.f.name)}</p>`:''}
    ${SP.edit&&it.t==='obj'&&SPLIB[it.k].cat==='Pessoas'?spLook(it):''}
    ${SP.edit?`${it.t==='riser'?`<div class="spchips">${SPHV.map(h=>`<button type="button" class="sm${Math.abs(h-it.h)<.001?' on':''}" data-hv="${h}">${spFmt(h)} m</button>`).join('')}</div><div class="spsw">${SPCOL.map(c=>`<button type="button" style="background:${c}"${c===it.c?' class="on"':''} data-co="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`:''}
    <div class="acts"><button type="button" class="sm" data-rot="-15">⟲ 15°</button><button type="button" class="sm" data-rot="15">⟳ 15°</button><button type="button" class="sm" data-rot="90">90°</button><button type="button" class="sm" data-sp="dup">Duplicar</button><button type="button" class="sm danger" data-sp="del">Apagar</button></div>`:''}</div>`;
@@ -1234,6 +1247,7 @@ function spClick(e){
   if(t.dataset.ar){const[w,d]=t.dataset.ar.split('x').map(Number);spAdd({t:'riser',w,d,h:SP.nh,c:SPCOL[0],l:'',x:0,z:0});return}
   if(t.dataset.add){const L=SPLIB[t.dataset.add];spAdd({t:'obj',k:t.dataset.add,w:L.w,d:L.d,h:L.h,l:'',x:0,z:0});return}
   const it=spSelIt();
+  if(t.dataset.my!=null&&it&&it.t==='model'&&SP.edit){spPush();const m=t.dataset.my;if(m==='orig'){it.w=it.bw;it.d=it.bd;it.h=it.bh}else it.y=m==='floor'?-SP.cur.data.stage.h:0;spDirty();spInsp();spDraw();return}
   if(t.dataset.lk&&it&&SP.edit){spPush();it.o={...(it.o||{}),[t.dataset.lk]:t.dataset.v};spDirty();spInsp();spDraw();return}
   if(t.dataset.hv&&it&&SP.edit){spPush();it.h=parseFloat(t.dataset.hv);spDirty();spInsp();spDraw();return}
   if(t.dataset.co&&it&&SP.edit){spPush();it.c=t.dataset.co;spDirty();spInsp();spDraw();return}
@@ -1243,6 +1257,8 @@ function spClick(e){
   else if(a==='undo')spUndo();else if(a==='del')spDel();else if(a==='dup')spDup();
   else if(a==='fit'){spFit();spDrawNow()}
   else if(a==='lib'){const p=SP.root.querySelector('#spPal');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(a==='lab'){SP.nolab=!SP.nolab;try{localStorage.setItem('rc_splab',SP.nolab?'0':'1')}catch(_){}t.textContent='Legendas: '+(SP.nolab?'não':'sim');t.setAttribute('aria-pressed',!SP.nolab);spDrawNow()}
+  else if(a==='imp')spPick();else if(a==='plan')spPlanModal();
   else if(a==='stage')spStageModal();else if(a==='more')spMore();else if(a==='img')spExport();
 }
 function spChange(e){
@@ -1250,7 +1266,7 @@ function spChange(e){
   const k=i.dataset.f;spPush();
   if(k==='l')it.l=i.value.trim().slice(0,40);
   else{let v=spN(i.value,it[k]);
-    if(k==='w'||k==='d')v=spClamp(v,.1,30);else if(k==='h')v=spClamp(v,it.t==='riser'?.02:.05,it.t==='riser'?3:8);else if(k==='x'||k==='z')v=spClamp(v,-60,60);else if(k==='r')v=((Math.round(v)%360)+360)%360;
+    if(k==='w'||k==='d')v=spClamp(v,.1,it.t==='model'?500:30);else if(k==='h')v=spClamp(v,it.t==='riser'?.02:.05,it.t==='riser'?3:it.t==='model'?500:8);else if(k==='y')v=spClamp(v,-50,50);else if(k==='x'||k==='z')v=spClamp(v,-500,500);else if(k==='r')v=((Math.round(v)%360)+360)%360;
     it[k]=spR(v,3)}
   spDirty();spInsp();spDraw();
 }
@@ -1298,7 +1314,202 @@ function spNew(bid){
     write(async()=>({data:await q(sb.from('stage_plots').insert({band_id:bid,agency_id:b.agency_id,name,data}).select().single())}),row=>nav('sp-'+bid+'--'+row.id))});
 }
 
-window.__SPX={SP,sp2s,sp2w,spPr,SPTH,SPLIB,spElevs};
+
+
+/* ====================== Stage plots: importar modelos (OBJ, STL, GLB) e plantas CAD (DXF) ====================== */
+const SPUNITS=[['m','Metros',1],['cm','Centímetros',.01],['mm','Milímetros',.001],['in','Polegadas',.0254],['ft','Pés',.3048]];
+const SPMAXTRI=400000,SPMAXMB=25;
+const SPFILES=new Map(); /* path -> {st:'load'|'ok'|'err', m:{P,C}|{lines}} */
+const spExt=n=>((n||'').split('.').pop()||'').toLowerCase();
+const spMkPath=f=>f&&typeof f.path==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[^\/]+$/.test(f.path);
+function spUnitGuess(mx){return mx>800?'mm':mx>60?'cm':'m'}
+/* ---- OBJ / STL / GLB -> triângulos soltos {P:Float32Array xyz, C:Float32Array rgb} ---- */
+function spParseOBJ(buf){
+  const txt=new TextDecoder().decode(buf),V=[],P=[];
+  const lines=txt.split('\n');
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i];const c=l.charCodeAt(0);
+    if(c===118&&l.charCodeAt(1)===32){const a=l.trim().split(/\s+/);V.push(+a[1],+a[2],+a[3])}
+    else if(c===102&&l.charCodeAt(1)===32){
+      const a=l.trim().split(/\s+/).slice(1).map(t=>{let k=parseInt(t,10);if(k<0)k=V.length/3+k+1;return k-1});
+      for(let k=1;k<a.length-1;k++){P.push(V[a[0]*3],V[a[0]*3+1],V[a[0]*3+2],V[a[k]*3],V[a[k]*3+1],V[a[k]*3+2],V[a[k+1]*3],V[a[k+1]*3+1],V[a[k+1]*3+2])}
+      if(P.length>SPMAXTRI*9)throw new Error('big')}
+  }
+  if(!P.length)throw new Error('vazio');
+  return{P:new Float32Array(P),C:null};
+}
+function spParseSTL(buf){
+  const dv=new DataView(buf),n=dv.byteLength>=84?dv.getUint32(80,true):0;
+  if(84+n*50===dv.byteLength&&n>0){
+    if(n>SPMAXTRI)throw new Error('big');
+    const P=new Float32Array(n*9);for(let i=0;i<n;i++){const o=84+i*50+12;for(let k=0;k<9;k++)P[i*9+k]=dv.getFloat32(o+k*4,true)}
+    return{P,C:null};
+  }
+  const t=new TextDecoder().decode(buf),P=[],re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;let m;
+  while((m=re.exec(t))){P.push(+m[1],+m[2],+m[3]);if(P.length>SPMAXTRI*9)throw new Error('big')}
+  if(!P.length)throw new Error('vazio');return{P:new Float32Array(P),C:null};
+}
+function spParseGLB(buf){
+  const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error('Só é suportado .glb (binário)');
+  let off=12,json=null,bin=null;
+  while(off<dv.byteLength){const len=dv.getUint32(off,true),ty=dv.getUint32(off+4,true);if(ty===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,len)));else if(ty===0x004E4942&&!bin)bin=new Uint8Array(buf,off+8,len);off+=8+len+(len%4?4-len%4:0)}
+  if(!json||!bin)throw new Error('glb inválido');
+  if((json.extensionsRequired||[]).length)throw new Error('Este .glb usa compressão (Draco/meshopt) — exporta sem compressão');
+  const acc=i=>{const a=json.accessors[i],bv=json.bufferViews[a.bufferView],base=(bv.byteOffset||0)+(a.byteOffset||0),nc={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],ct=a.componentType,sz={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4}[ct],stride=bv.byteStride||nc*sz,d=new DataView(bin.buffer,bin.byteOffset);
+    const rd=(o)=>ct===5126?d.getFloat32(o,true):ct===5125?d.getUint32(o,true):ct===5123?d.getUint16(o,true):ct===5121?d.getUint8(o):ct===5122?d.getInt16(o,true):d.getInt8(o);
+    const out=new Array(a.count);for(let i=0;i<a.count;i++){const r=[];for(let k=0;k<nc;k++)r.push(rd(base+i*stride+k*sz));out[i]=nc===1?r[0]:r}return out};
+  const mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
+  const nodeM=n=>{if(n.matrix)return n.matrix;const t=n.translation||[0,0,0],q=n.rotation||[0,0,0,1],s=n.scale||[1,1,1],[x,y,z,w]=q;
+    return[(1-2*(y*y+z*z))*s[0],2*(x*y+z*w)*s[0],2*(x*z-y*w)*s[0],0,2*(x*y-z*w)*s[1],(1-2*(x*x+z*z))*s[1],2*(y*z+x*w)*s[1],0,2*(x*z+y*w)*s[2],2*(y*z-x*w)*s[2],(1-2*(x*x+y*y))*s[2],0,t[0],t[1],t[2],1]};
+  const P=[],C=[];
+  const walk=(i,pm)=>{const n=json.nodes[i],M=mul(pm,nodeM(n));
+    if(n.mesh!=null)for(const pr of json.meshes[n.mesh].primitives){if((pr.mode!=null&&pr.mode!==4)||pr.attributes.POSITION==null)continue;
+      const pos=acc(pr.attributes.POSITION),idx=pr.indices!=null?acc(pr.indices):pos.map((_,k)=>k),mat=pr.material!=null?json.materials[pr.material]:null,bc=(mat&&mat.pbrMetallicRoughness&&mat.pbrMetallicRoughness.baseColorFactor)||[.78,.79,.82,1],col=pr.attributes.COLOR_0!=null?acc(pr.attributes.COLOR_0):null;
+      const tr=p=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
+      for(let k=0;k+2<idx.length;k+=3)for(let j=0;j<3;j++){const v=idx[k+j],q=tr(pos[v]);P.push(q[0],q[1],q[2]);const c=col?col[v]:bc;C.push(c[0],c[1],c[2])}
+      if(P.length>SPMAXTRI*9)throw new Error('big')}
+    (n.children||[]).forEach(c=>walk(c,M))};
+  const sc=json.scenes&&json.scenes[json.scene||0];const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  (sc?sc.nodes:json.nodes.map((_,i)=>i)).forEach(i=>walk(i,I));
+  if(!P.length)throw new Error('vazio');return{P:new Float32Array(P),C:new Float32Array(C)};
+}
+function spParseModel(ext,buf){return ext==='obj'?spParseOBJ(buf):ext==='stl'?spParseSTL(buf):spParseGLB(buf)}
+/* orienta (Y ou Z para cima), converte unidades, centra em x/z e pousa em y=0; devolve {P,C,bw,bd,bh} */
+function spNormModel(m,up,u){
+  const n=m.P.length/3,P=new Float32Array(m.P.length);let mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];
+  for(let i=0;i<n;i++){let x=m.P[i*3],y=m.P[i*3+1],z=m.P[i*3+2];if(up==='z'){const t=y;y=z;z=-t}x*=u;y*=u;z*=u;P[i*3]=x;P[i*3+1]=y;P[i*3+2]=z;if(x<mn[0])mn[0]=x;if(y<mn[1])mn[1]=y;if(z<mn[2])mn[2]=z;if(x>mx[0])mx[0]=x;if(y>mx[1])mx[1]=y;if(z>mx[2])mx[2]=z}
+  const cx=(mn[0]+mx[0])/2,cz=(mn[2]+mx[2])/2;for(let i=0;i<n;i++){P[i*3]-=cx;P[i*3+1]-=mn[1];P[i*3+2]-=cz}
+  return{P,C:m.C,bw:mx[0]-mn[0],bh:mx[1]-mn[1],bd:mx[2]-mn[2]};
+}
+SpGL.prototype.modelMesh=function(key,nm){
+  if(this.meshes[key])return this.meshes[key];
+  const gl=this.gl,n=nm.P.length/3,out=[],CH=63999;
+  for(let s=0;s<n;s+=CH){const e=Math.min(n,s+CH-((s+CH>n)?0:(CH%3))),cnt=e-s,V=new Float32Array(cnt*9),I=new Uint16Array(cnt);
+    for(let t=0;t<cnt;t+=3){const a=(s+t)*3,ax=nm.P[a],ay=nm.P[a+1],az=nm.P[a+2],ux=nm.P[a+3]-ax,uy=nm.P[a+4]-ay,uz=nm.P[a+5]-az,vx=nm.P[a+6]-ax,vy=nm.P[a+7]-ay,vz=nm.P[a+8]-az;
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+      for(let j=0;j<3;j++){const o=(t+j)*9,p=(s+t+j)*3;V[o]=nm.P[p];V[o+1]=nm.P[p+1];V[o+2]=nm.P[p+2];V[o+3]=nx;V[o+4]=ny;V[o+5]=nz;
+        if(nm.C){V[o+6]=nm.C[p];V[o+7]=nm.C[p+1];V[o+8]=nm.C[p+2]}else{V[o+6]=.78;V[o+7]=.8;V[o+8]=.84}I[t+j]=t+j}}
+    out.push(this.up({v:V,i:I}))}
+  this.meshes[key]=out;return out;
+};
+/* ---- DXF (ASCII): LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC -> segmentos no plano XY ---- */
+function spParseDXF(buf){
+  const t=new TextDecoder('utf-8').decode(buf).split(/\r?\n/);
+  if(t.length<10||/^AC10/.test(t[0]||''))throw new Error('Isto não parece um DXF de texto');
+  const S=[];let i=0;
+  const arc=(cx,cy,r,a0,a1)=>{let d=a1-a0;if(d<=0)d+=360;const n=Math.max(6,Math.ceil(d/10));let px=cx+r*Math.cos(a0*Math.PI/180),py=cy+r*Math.sin(a0*Math.PI/180);for(let k=1;k<=n;k++){const a=(a0+d*k/n)*Math.PI/180,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);S.push(px,py,x,y);px=x;py=y}};
+  /* só a secção ENTITIES */
+  let st=-1;for(let k=0;k<t.length-1;k++)if(t[k].trim()==='2'&&t[k+1].trim()==='ENTITIES'){st=k+2;break}
+  if(st<0)throw new Error('DXF sem entidades');
+  let cur=null,verts=[],closed=false,inPoly=false;
+  const flush=()=>{if(!cur)return;
+    if(cur.t==='LINE'&&cur.x1!=null&&cur.x2!=null)S.push(cur.x1,cur.y1,cur.x2,cur.y2);
+    else if(cur.t==='CIRCLE'&&cur.r)arc(cur.x1,cur.y1,cur.r,0,359.999);
+    else if(cur.t==='ARC'&&cur.r)arc(cur.x1,cur.y1,cur.r,cur.a0||0,cur.a1||360);
+    else if(cur.t==='LWPOLYLINE'){const v=cur.v||[];for(let k=0;k<v.length-1;k++)S.push(v[k][0],v[k][1],v[k+1][0],v[k+1][1]);if((cur.f&1)&&v.length>2)S.push(v[v.length-1][0],v[v.length-1][1],v[0][0],v[0][1])}
+    cur=null};
+  for(let k=st;k+1<t.length;k+=2){
+    const c=parseInt(t[k],10),v=t[k+1].trim();
+    if(c===0){
+      if(inPoly&&v==='VERTEX'){cur={t:'PV'};continue}
+      if(v==='ENDSEC')break;
+      if(inPoly&&cur&&cur.t==='PV'){if(cur.x1!=null)verts.push([cur.x1,cur.y1]);cur=null}
+      if(v==='SEQEND'&&inPoly){for(let q=0;q<verts.length-1;q++)S.push(verts[q][0],verts[q][1],verts[q+1][0],verts[q+1][1]);if(closed&&verts.length>2)S.push(verts[verts.length-1][0],verts[verts.length-1][1],verts[0][0],verts[0][1]);inPoly=false;verts=[];continue}
+      if(v==='POLYLINE'){flush();inPoly=true;verts=[];closed=false;cur={t:'POLYHEAD'};continue}
+      flush();if(['LINE','CIRCLE','ARC','LWPOLYLINE'].includes(v))cur={t:v,v:[],f:0};
+      if(S.length>1.2e6)throw new Error('big');
+      continue}
+    if(!cur)continue;
+    const f=parseFloat(v);
+    if(cur.t==='POLYHEAD'){if(c===70)closed=(parseInt(v,10)&1)===1;continue}
+    if(cur.t==='PV'){if(c===10)cur.x1=f;else if(c===20)cur.y1=f;continue}
+    if(c===10){if(cur.t==='LWPOLYLINE')cur.v.push([f,0]);else cur.x1=f}
+    else if(c===20){if(cur.t==='LWPOLYLINE')cur.v[cur.v.length-1][1]=f;else cur.y1=f}
+    else if(c===11)cur.x2=f;else if(c===21)cur.y2=f;else if(c===40&&cur.t!=='LWPOLYLINE')cur.r=f;else if(c===50)cur.a0=f;else if(c===51)cur.a1=f;else if(c===70)cur.f=parseInt(v,10);
+  }
+  flush();
+  if(S.length<4)throw new Error('O DXF não tem linhas que eu consiga ler (só leio linhas, polilinhas, círculos e arcos)');
+  const L=new Float32Array(S);let mn=[1e30,1e30],mx=[-1e30,-1e30];for(let k=0;k<L.length;k+=2){if(L[k]<mn[0])mn[0]=L[k];if(L[k]>mx[0])mx[0]=L[k];if(L[k+1]<mn[1])mn[1]=L[k+1];if(L[k+1]>mx[1])mx[1]=L[k+1]}
+  return{L,mn,mx};
+}
+/* ---- carregar do armazenamento ---- */
+async function spEnsureFile(f,ext){
+  if(!f||!spMkPath(f))return;let e=SPFILES.get(f.path);if(e&&e.st!=='err')return e;
+  e={st:'load'};SPFILES.set(f.path,e);
+  try{
+    const {data,error}=await sb.storage.from('files').download(f.path);if(error)throw error;
+    const buf=await data.arrayBuffer();
+    e.m=spExt(f.name)==='dxf'||ext==='dxf'?spParseDXF(buf):spParseModel(spExt(f.name),buf);e.st='ok';
+  }catch(er){e.st='err';e.err=er}
+  spDraw();return e;
+}
+function spLoadAll(){
+  const D=SP.cur&&SP.cur.data;if(!D)return;
+  D.items.forEach(it=>{if(it.t==='model')spEnsureFile(it.f)});if(D.plan)spEnsureFile(D.plan.f,'dxf');
+}
+function spModelN(it){ /* geometria normalizada (cache por ficheiro+orientação+unidade) */
+  const e=SPFILES.get(it.f.path);if(!e||e.st!=='ok')return null;const k=it.up+'|'+it.u;e.n=e.n||{};
+  if(!e.n[k])e.n[k]=spNormModel(e.m,it.up,it.u);return e.n[k];
+}
+/* planta: segmentos em metros no mundo (x,z) */
+function spPlanSegs(pl){
+  const e=SPFILES.get(pl.f.path);if(!e||e.st!=='ok')return null;
+  const key=[pl.u,pl.x,pl.z,pl.r].join('|');if(e.pk===key)return e.ps;
+  const L=e.m.L,out=new Float32Array(L.length),a=spRad(pl.r),c=Math.cos(a),s=Math.sin(a),cx=(e.m.mn[0]+e.m.mx[0])/2,cy=(e.m.mn[1]+e.m.mx[1])/2;
+  for(let k=0;k<L.length;k+=2){const x=(L[k]-cx)*pl.u,z=-(L[k+1]-cy)*pl.u;out[k]=pl.x+x*c-z*s;out[k+1]=pl.z+x*s+z*c}
+  e.pk=key;e.ps=out;e.pg=null;return out;
+}
+/* ---- importar ---- */
+function spPick(){const i=document.createElement('input');i.type='file';i.accept='.obj,.stl,.glb,.dxf';i.onchange=()=>{const f=i.files[0];if(f)spImport(f)};i.click()}
+async function spImport(file){
+  if(!SP.edit)return;const ext=spExt(file.name);
+  if(!['obj','stl','glb','dxf'].includes(ext)){toast(ext==='skp'?'SketchUp (.skp): exporta para .obj ou .glb':ext==='dwg'?'AutoCAD (.dwg): guarda como .dxf':'Formato não suportado — usa .obj, .stl, .glb ou .dxf');return}
+  if(file.size>SPMAXMB*1048576){toast('Ficheiro acima de '+SPMAXMB+' MB — simplifica o modelo antes de exportar');return}
+  if(SP.cur.data.items.length>=250){toast('Máximo de 250 itens');return}
+  toast('A ler '+file.name+'…',1500);
+  let buf,parsed;
+  try{buf=await file.arrayBuffer();parsed=ext==='dxf'?spParseDXF(buf):spParseModel(ext,buf)}
+  catch(e){toast(e&&e.message==='big'?'Modelo demasiado pesado (mais de 400 mil triângulos) — simplifica-o':'Não consegui ler o ficheiro: '+((e&&e.message)||'formato inválido'));return}
+  const uopts=(sel)=>SPUNITS.map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${l}</option>`).join('');
+  if(ext==='dxf'){
+    const mx=Math.max(parsed.mx[0]-parsed.mn[0],parsed.mx[1]-parsed.mn[1]),g=spUnitGuess(mx);
+    modal(`<h2>Planta CAD</h2><p class="note" style="margin-top:0">${esc(file.name)} — fica por baixo do palco, como fundo (planta e 3D).</p><div class="g"><label>Unidades do desenho<select name="u">${uopts(g)}</select></label></div><p class="note">O centro do desenho fica no centro do palco; depois podes deslocar e rodar em "Planta CAD".</p>`,
+      f=>{const u=SPUNITS.find(x=>x[0]===f.elements.u.value)[2];spUploadThen(file,'dxf',async fm=>{spPush();SP.cur.data.plan={f:fm,u,x:0,z:0,r:0,o:.6};SPFILES.set(fm.path,{st:'ok',m:parsed});closeModal();spDirty();spDraw();toast('Planta CAD adicionada')})});
+    return;
+  }
+  const raw={P:parsed.P,C:parsed.C},dims=up=>{const g=spNormModel(raw,up,1);return g};
+  const d1=dims('y'),mxd=Math.max(d1.bw,d1.bh,d1.bd),g=spUnitGuess(mxd);
+  const nm=file.name.replace(/\.[^.]+$/,'').slice(0,40);
+  modal(`<h2>Importar modelo 3D</h2><p class="note" style="margin-top:0">${esc(file.name)} · ${Math.round(parsed.P.length/9).toLocaleString('pt-PT')} triângulos</p>
+    <div class="g"><label>Nome<input name="l" value="${esc(nm)}" maxlength="40"></label><label>Unidades do ficheiro<select name="u">${uopts(g)}</select></label><label>Eixo para cima<select name="up"><option value="y">Y (a maioria dos exportadores)</option><option value="z">Z (CAD)</option></select></label></div><p class="note" id="spImpDim"></p>`,
+    f=>{const u=SPUNITS.find(x=>x[0]===f.elements.u.value)[2],up=f.elements.up.value,l=f.elements.l.value.trim().slice(0,40),nmz=spNormModel(raw,up,u);
+      const lim=v=>spClamp(v,.05,500);
+      spUploadThen(file,ext,async fm=>{spPush();const it={t:'model',id:spUid(),f:fm,up,u,bw:spR(nmz.bw,3),bd:spR(nmz.bd,3),bh:spR(nmz.bh,3),w:spR(lim(nmz.bw),3),d:spR(lim(nmz.bd),3),h:spR(lim(nmz.bh),3),x:0,z:0,y:0,r:0,l};
+        SPFILES.set(fm.path,{st:'ok',m:raw});SP.cur.data.items.push(it);SP.sel=it.id;closeModal();spDirty();spInsp();spDraw();toast('Modelo adicionado')})},null,
+    (t,f)=>false);
+  const upd=()=>{const f=$('#ed');if(!f)return;const u=SPUNITS.find(x=>x[0]===f.elements.u.value)[2],up=f.elements.up.value,n=spNormModel(raw,up,u);$('#spImpDim').textContent=`Tamanho resultante: ${spFmt(n.bw)} × ${spFmt(n.bd)} × ${spFmt(n.bh)} m (largura × profundidade × altura)`};
+  const f=$('#ed');if(f){f.addEventListener('change',upd);upd()}
+}
+async function spUploadThen(file,ext,ok){
+  if(S.offAt||!navigator.onLine){toast('Sem ligação — só consulta');return}
+  const b=SP.band;if(!b)return;
+  const safe=file.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').slice(-60);
+  const pth=`${b.agency_id}/${b._id}/${crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)}-${safe}`;
+  toast('A carregar o ficheiro…',2500);
+  try{
+    const {error}=await sb.storage.from('files').upload(pth,file,{contentType:'text/plain',upsert:false});if(error)throw error;
+    await ok({path:pth,name:file.name.slice(0,120),size:file.size});
+  }catch(e){toast('Não foi possível enviar o ficheiro'+(e&&e.message?': '+e.message:''))}
+}
+function spPlanModal(){
+  const pl=SP.cur.data.plan;if(!pl)return;
+  const uo=SPUNITS.map(([v,l,k])=>`<option value="${k}"${k===pl.u?' selected':''}>${l}</option>`).join('');
+  modal(`<h2>Planta CAD</h2><p class="note" style="margin-top:0">${esc(pl.f.name)}</p><div class="g">${inp('x','Deslocar X (m)',spFmt(pl.x),'text')}${inp('z','Deslocar Z (m)',spFmt(pl.z),'text')}${inp('r','Rotação (°)',spFmt(pl.r),'text')}<label>Unidades<select name="u">${uo}</select></label><label>Visibilidade (%)<input name="o" value="${Math.round(pl.o*100)}"></label></div>`,
+    f=>{spPush();Object.assign(pl,{x:spClamp(spN(f.elements.x.value,0),-500,500),z:spClamp(spN(f.elements.z.value,0),-500,500),r:spN(f.elements.r.value,0)%360,u:parseFloat(f.elements.u.value)||pl.u,o:spClamp(spN(f.elements.o.value,60)/100,.05,1)});spDirty();closeModal();spDrawNow()},
+    ()=>{spPush();SP.cur.data.plan=null;spDirty();closeModal();spDraw()});
+}
+
+window.__SPX={SPFILES,spParseOBJ,spParseDXF,spParseSTL,SP,sp2s,sp2w,spPr,SPTH,SPLIB,spElevs};
 
 /* ---------- Calendário, O meu dia, exportar ---------- */
 const MESES_L=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -2666,7 +2877,7 @@ function inboxRead(it){
     closeMenu();if(okU)nav(it.url.slice(1));
   });
 }
-const APPV='v2.0.1.0';
+const APPV='v2.1.0.0';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
