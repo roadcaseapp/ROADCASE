@@ -390,7 +390,7 @@ button,a.btn,.mi,.pri,.crumbs a,.sect,.sub,.mxh,.linkish,.ckl,.doc .dn,.xfiles .
 .mhead b,.it .d b,.dim b,.case.add b,.pa-an,.tapeLbl,.run .tm,h1,h2,h3,.t{font-weight:800}
 .sp{display:grid;gap:10px;margin-top:6px}.sptop{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.spnm{font-weight:700}.spst{font-size:12px;color:var(--mute)}
 .spseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.spseg button{border:0;background:transparent;color:var(--ink);padding:7px 14px;font:inherit;cursor:pointer}.spseg button.on{background:var(--ink);color:var(--bg)}
-.spstage{position:relative;height:min(64vh,620px);min-height:300px;background:#12151c;border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.spstage{position:relative;height:min(52vh,520px);min-height:280px;background:#12151c;border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .spstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.spstage canvas[hidden]{display:none}#spOv{pointer-events:none}
 .sphint{position:absolute;left:0;right:0;top:50%;text-align:center;color:#9aa3b2;font-size:13px;pointer-events:none;padding:0 20px}
 .spside{display:grid;gap:10px;align-content:start}.spi,#spPal{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
@@ -982,9 +982,9 @@ function spBuildUI(root){
   const e=SP.edit;
   root.innerHTML=`<div class="sptop"><button type="button" class="sm spnm" data-sp="more" title="Nome, duplicar, apagar">${esc(SP.cur.name)} ✎</button><span class="spst" id="spSt" role="status">${e?'Guardado':'Só leitura'}</span>
    <div class="spseg" role="tablist"><button type="button" data-sp="v2" class="on" role="tab">Planta</button><button type="button" data-sp="v3" role="tab">3D</button></div>
-   <div class="acts">${e?'<button type="button" class="sm" data-sp="undo" disabled aria-label="Desfazer">↶ Desfazer</button><button type="button" class="sm" data-sp="stage">Palco</button>':''}<button type="button" class="sm" data-sp="fit">Centrar</button><button type="button" class="sm" data-sp="img">Imagem</button></div></div>
+   <div class="acts">${e?'<button type="button" class="sm" data-sp="undo" disabled aria-label="Desfazer">↶ Desfazer</button><button type="button" class="sm pri" data-sp="lib">+ Adicionar</button><button type="button" class="sm" data-sp="stage">Palco</button>':''}<button type="button" class="sm" data-sp="fit">Centrar</button><button type="button" class="sm" data-sp="img">Imagem</button></div></div>
    <div class="spstage" id="spStage"><canvas id="spC2"></canvas><canvas id="spC3" hidden></canvas><canvas id="spOv" hidden></canvas><div class="sphint" id="spHint"></div></div>
-   <div class="spside"><div id="spInsp"></div>${e?'<div id="spPal"></div>':''}</div>`;
+   <div class="spside">${e?'<div id="spPal"></div>':''}<div id="spInsp"></div></div>`;
   SP.stage=root.querySelector('#spStage');SP.c2=root.querySelector('#spC2');SP.c3=root.querySelector('#spC3');SP.ov=root.querySelector('#spOv');
   SP.x2=SP.c2.getContext('2d');SP.xo=SP.ov.getContext('2d');
   const st=SP.stage;
@@ -1223,6 +1223,7 @@ function spClick(e){
   if(a==='v2')spSetView('2d');else if(a==='v3')spSetView('3d');
   else if(a==='undo')spUndo();else if(a==='del')spDel();else if(a==='dup')spDup();
   else if(a==='fit'){spFit();spDrawNow()}
+  else if(a==='lib'){const p=SP.root.querySelector('#spPal');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(a==='stage')spStageModal();else if(a==='more')spMore();else if(a==='img')spExport();
 }
 function spChange(e){
@@ -2646,7 +2647,7 @@ function inboxRead(it){
     closeMenu();if(okU)nav(it.url.slice(1));
   });
 }
-const APPV='v2.0.0.0';
+const APPV='v2.0.0.1';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
