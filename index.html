@@ -1676,6 +1676,7 @@ function vShow(bid,tid,sid){
     <div class="acts">${maps?`<a class="btn" href="${esc(maps)}" target="_blank" rel="noopener">Abrir no mapa</a>`:''}${downloads?'<button class="sm pri" data-a="pdf">Exportar PDF</button>':''}<button class="sm" data-a="share">Copiar resumo</button>
     ${canWrite?'<button class="sm" data-a="edit">Editar</button><button class="sm" data-a="dup">Duplicar para nova data</button>':''}</div>
   </div>
+  ${canWrite&&canEditAg(b.agency_id)?`<p class="note rcpt" data-rc="${esc(s._id)}" hidden></p>`:''}${canWrite&&canEditAg(b.agency_id)?(setTimeout(()=>rcFill(s._id),0),''):''}
   <p class="note proft">A ver como <b>${esc(pname)}</b>${(canWrite?accessOf(b,role).length:(s._sections||[]).length)<ACCESS.length?' · algumas secções ocultas para este perfil':''}</p>
   ${secs.length?`<nav class="chips" aria-label="Secções">${secs.map(([k,x])=>`<button data-sec="${k}">${x}</button>`).join('')}</nav>`:'<p class="empty">Este perfil não tem acesso a mais secções desta banda.</p>'}
   <div class="cols">
@@ -1990,6 +1991,7 @@ function goStep(f,i){i=Math.max(0,Math.min(STEPS.length-1,i));f.dataset.step=i;
   f.querySelector(`[data-step="${i}"]`)?.scrollIntoView({block:'nearest',inline:'center'});f.closest('.ov').scrollTop=0}
 async function editShow(s,isNew){
   const old0=(!isNew&&s)?JSON.parse(JSON.stringify(s)):null;
+  const V0=(!isNew&&s&&s._id)?showVer(s._id):Promise.resolve(null);
   const {b:bid,t:tid}=path;const band=bandOf(bid);
   try{await ensureBandX(bid)}catch(e){toast('Não foi possível ler as formações');return}
   if(!S.forms.length){toast('Este artista ainda não tem formações');return}
@@ -2047,11 +2049,13 @@ async function editShow(s,isNew){
     o.docs=ED.docs;o.updatedAt=new Date().toISOString();
     const dels=ED.del.slice();delete o.updatedAt;
     const row={tour_id:tid,band_id:bid,agency_id:S.ag,formation_id:f.elements.formation.value,billing_entity_id:billId||null,data:o};
+    (async()=>{if(!isNew){const [v0,v1]=await Promise.all([V0,showVer(s._id)]);
+      if(v0&&v1&&v0.u!==v1.u&&!v1.me&&!(await askOverwrite(v1)))return}
     write(()=>isNew?sb.from('shows').insert(row).select('id').single():sb.from('shows').update(row).eq('id',s._id).select('id').single(),
       r=>{if(dels.length)sb.storage.from('files').remove(dels).catch(()=>{});const sid=r?r.id:s._id;nav(`s-${bid}--${tid}--${sid}`);toast('Guardado');
         const nw={...o,formation_id:row.formation_id};
         if(isNew)offerNotify(nfShowMsgs(bid,tid,sid,nw,[],true));
-        else{const labels=showDiff(old0,o);if(old0&&old0.formation_id!==row.formation_id)labels.push('formação');if(labels.length)offerNotify(nfShowMsgs(bid,tid,sid,nw,labels,false,old0&&old0.formation_id))}});
+        else{const labels=showDiff(old0,o);if(old0&&old0.formation_id!==row.formation_id)labels.push('formação');if(labels.length)offerNotify(nfShowMsgs(bid,tid,sid,nw,labels,false,old0&&old0.formation_id))}})})();
   },
   isNew?null:()=>write(()=>sb.from('shows').delete().eq('id',s._id),()=>{const ps=docPaths(s.docs);if(ps.length)sb.storage.from('files').remove(ps).catch(()=>{});nav(`t-${bid}--${tid}`);toast('Data apagada');if(s.formation_id){const bn=(bandOf(bid)||{}).name||'Roadcase';offerNotify([{formation_id:s.formation_id,title:bn,body:`${nfWhen(s)} — data removida`,url:`#t-${bid}--${tid}`,tag:'show-'+s._id+'-del'}])}}),
   (t,f)=>{
@@ -2877,7 +2881,7 @@ function inboxRead(it){
     closeMenu();if(okU)nav(it.url.slice(1));
   });
 }
-const APPV='v2.1.0.0';
+const APPV='v2.2.0.0';
 async function appUpdate(){
   if(!navigator.onLine){toast('Sem ligação à internet');return}
   toast('A procurar atualização…');
@@ -3387,13 +3391,46 @@ const NFIELDS=[['data e evento',['date','event','city','artist']],['horário',['
 const nfNorm=v=>{if(v==null||v==='')return'null';if(Array.isArray(v)&&!v.length)return'null';if(typeof v==='object'&&!Array.isArray(v)){const k=Object.keys(v).filter(x=>v[x]!==''&&v[x]!=null&&!(Array.isArray(v[x])&&!v[x].length));if(!k.length)return'null'}return JSON.stringify(v,(k,x)=>k==='at'?undefined:x)};
 const showDiff=(a,b)=>NFIELDS.filter(([,ks])=>ks.some(k=>nfNorm(a&&a[k])!==nfNorm(b&&b[k]))).map(x=>x[0]);
 const nfWhen=s=>{const d=day(s.date);return `${s.event||'Data'}${d?' · '+d.getDate()+' '+MESES[d.getMonth()]:''}`};
+/* ---------- Visto: quem já leu os avisos de uma data (só gestores) ---------- */
+const RC={};
+async function rcFill(sid){
+  const el=document.querySelector(`[data-rc="${sid}"]`);if(!el)return;
+  if(!RC[sid]||Date.now()-RC[sid].t>60e3){if(S.offAt||!navigator.onLine)return;
+    const r=await sb.rpc('notify_receipts',{p_show:sid}).then(x=>x.error?null:x.data,()=>null);if(!r)return;RC[sid]={t:Date.now(),l:r}}
+  const l=RC[sid].l,el2=document.querySelector(`[data-rc="${sid}"]`);if(!el2)return;
+  if(!l.length){el2.hidden=true;return}
+  const v=l.filter(x=>x.read_at).length;
+  el2.innerHTML=`Último aviso à equipa: <b>visto por ${v} de ${l.length}</b> <button type="button" class="linkish" data-rcv="${esc(sid)}">ver quem</button>`;el2.hidden=false;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rcv]');if(!b)return;const c=RC[b.dataset.rcv];if(!c)return;
+  const when=x=>{try{const d=new Date(x);return d.toLocaleDateString('pt-PT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}catch(_){return ''}};
+  const l=[...c.l].sort((a,b2)=>(!!b2.read_at)-(!!a.read_at)||String(a.name).localeCompare(String(b2.name)));
+  $('#ovl').innerHTML=`<div class="ov sheetov" data-nfbg><div class="sheet msheet" role="dialog" aria-label="Quem viu o aviso">
+    <div class="mhead"><div><b>Quem viu o último aviso</b><span class="k">${l.filter(x=>x.read_at).length} de ${l.length}</span></div></div>
+    <div class="nt">${l.map(x=>`<div class="nt-w"><div class="nt-i${x.read_at?'':' un'}"><span class="nt-d" aria-hidden="true"></span><span class="nt-t"><b>${esc(x.name||x.email||'—')}</b><span>${x.read_at?'Viu · '+esc(when(x.read_at)):'Ainda não viu'}</span><small>Enviado ${esc(when(x.sent_at))}</small></span></div></div>`).join('')}</div>
+    <button type="button" class="mi" data-nf="no">Fechar</button></div></div>`});
+/* ---------- Edição simultânea ---------- */
+// Versão atual de uma data (quando foi alterada e por quem). Sem resposta = não verifica.
+const showVer=id=>sb.rpc('show_version',{p_show:id}).then(r=>r.error?null:r.data,()=>null);
+// Janela por cima do editor (não fecha o que estás a editar)
+function askOverwrite(v){return new Promise(res=>{
+  const hm=(()=>{try{const d=new Date(v.u);return d.toLocaleDateString('pt-PT',{day:'numeric',month:'short'})+' às '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}catch(_){return ''}})();
+  const w=document.createElement('div');w.className='ov sheetov';w.style.zIndex='40';
+  w.innerHTML=`<div class="sheet msheet" role="alertdialog" aria-label="Data alterada entretanto"><div class="mhead"><div><b>Esta data foi alterada entretanto</b><span class="k">${esc(v.by||'Outra pessoa')}${hm?' · '+esc(hm):''}</span></div></div>
+    <p class="note" style="margin:6px 14px">Enquanto editavas, <b>${esc(v.by||'outra pessoa')}</b> gravou alterações nesta data. Se gravares agora, as alterações dessa pessoa perdem-se.</p>
+    <p class="note" style="margin:0 14px 6px">Para não perder nada: cancela, fecha o editor e volta a abrir a data para veres a versão atual.</p>
+    <div><button type="button" class="mi" data-ow="no">Cancelar</button><button type="button" class="mi danger" data-ow="yes">Gravar por cima</button></div></div>`;
+  const done=x=>{w.remove();res(x)};
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-ow]');if(b)done(b.dataset.ow==='yes');else if(e.target===w)done(false)});
+  document.body.appendChild(w);w.querySelector('[data-ow=no]').focus();
+})}
 function offerNotify(msgs,hint){
   msgs=(msgs||[]).filter(m=>m&&m.formation_id);if(!msgs.length)return;
   NF=msgs;const fn=[...new Set(msgs.map(m=>(S.forms.find(f=>f.id===m.formation_id)||{}).name).filter(Boolean))];
   $('#ovl').innerHTML=`<div class="ov sheetov" data-nfbg><div class="sheet msheet" role="dialog" aria-label="Notificar a equipa">
     <div class="mhead"><div><b>Notificar a equipa?</b><span class="k">${esc(fn.length?fn.join(' · '):(hint||''))}</span></div></div>
     <p class="note" style="margin:6px 14px"><b>${esc(msgs[0].title)}</b><br>${esc(msgs[0].body)}</p>
-    <p class="note" style="margin:0 14px 6px">Recebem as pessoas dessa formação que tenham ativado as notificações. Tu não recebes.</p>
+    <p class="note" style="margin:0 14px 6px">Recebem só as pessoas dessa formação: nas Mensagens da app e, se ativaram, no telemóvel. Tu não recebes.</p>
     <div id="mbody"><button type="button" class="mi pri" data-nf="send">Notificar</button><button type="button" class="mi" data-nf="no">Agora não</button></div></div></div>`;
   $('#ovl [data-nf=send]').focus();
 }
@@ -3402,9 +3439,14 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-nf]');if(!b)return;
   if(b.dataset.nf==='no'){closeMenu();return}
   if(b.dataset.nf==='send'&&NF){const msgs=NF;NF=null;b.disabled=true;b.textContent='A enviar…';
-    try{const r=await sb.functions.invoke('notify',{body:{messages:msgs}});if(r.error)throw r.error;const n=(r.data&&r.data.sent)||0;
-      closeMenu();toast(n?`Notificação enviada a ${n} ${n===1?'dispositivo':'dispositivos'}`:'Ninguém dessa formação tem notificações ativas')}
-    catch(err){closeMenu();toast('Não foi possível enviar a notificação')}}
+    const [ib,pu]=await Promise.all([
+      sb.rpc('inbox_notify',{p_messages:msgs}).then(r=>r.error?null:(r.data||0),()=>null),
+      sb.functions.invoke('notify',{body:{messages:msgs}}).then(r=>r.error?null:((r.data&&r.data.sent)||0),()=>null)]);
+    closeMenu();
+    if(ib===null&&pu===null){toast('Não foi possível enviar a notificação');return}
+    const pp=n=>n+' '+(n===1?'pessoa':'pessoas'),pd=n=>n+' '+(n===1?'telemóvel':'telemóveis');
+    toast(ib?`Aviso enviado a ${pp(ib)}${pu?' · '+pd(pu):''}`:pu?`Notificação enviada a ${pd(pu)}`:'Ninguém dessa formação tem conta na app ainda');
+    const sm=msgs.map(m=>/^show-([0-9a-f-]{36})/.exec(m.tag||'')).find(Boolean);if(sm)delete RC[sm[1]];}
 });
 function nfShowMsgs(bid,tid,sid,s,labels,isNew,oldFid){
   const band=bandOf(bid),title=(band&&band.name)||'Roadcase',url=`#s-${bid}--${tid}--${sid}`,tag='show-'+sid;
